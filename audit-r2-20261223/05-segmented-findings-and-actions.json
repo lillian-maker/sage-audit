@@ -1,0 +1,1068 @@
+{
+  "schema_version": "sage-audit-r2-segmented-v1",
+  "generated_at": "2026-12-23",
+  "contract_epoch": "1.3",
+  "soul_pin_sha256": "71f2bad97411e2b581f97076f45f273c3c78aa4d4b71697354975ad5d8a85567",
+  "repositories": {
+    "sage_native_soul": {
+      "remote": "https://github.com/zjgulai/Sage-Native-soul.git",
+      "head": "2442814d557ea779995cb78580d62234d71e4603",
+      "pinned_soul": "049ea001141b409ede03a11242c32ca57ab09bc6",
+      "tag": "v0.3.0"
+    },
+    "sage_2_0": {
+      "remote": "https://github.com/zjgulai/Sage-2.0.git",
+      "head": "cc834664217a1213f321b779b1667f783db3b1b4",
+      "pinned_soul": "049ea001141b409ede03a11242c32ca57ab09bc6",
+      "tag": "v0.3.0"
+    },
+    "sanbao": {
+      "remote": "https://github.com/zjgulai/Sanbao.git",
+      "head": "d634ccfde7cdfa5a132ea54b35274d8a20d7a91a",
+      "pinned_soul": "049ea001141b409ede03a11242c32ca57ab09bc6",
+      "tag": "v0.3.0"
+    }
+  },
+  "repo_isolated_actions": {
+    "sage_native_soul": [
+      {
+        "id": "SOUL-01",
+        "severity": "P0",
+        "touches_contract_hash": false,
+        "title": "修复 check-evidence-sync.mjs 2026-12-26 定时误报炸弹",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | scripts/check-evidence-sync.mjs:L65-L75]",
+          "[Sage-Native-soul@2442814d | docs/architecture/sage-governance-ud-gap-signoff-ledger-stable.md:L270-L289]"
+        ],
+        "repo_only_fix": "改写 checkSoulOralLedgerDeadline()，仅匹配结构化未闭环状态（如 YAML signoff_mode: oral-relayed），避免将否定句 \"0 oral-relayed\" 在 2026-12-26 误判阻断。"
+      },
+      {
+        "id": "SOUL-02",
+        "severity": "P0",
+        "touches_contract_hash": false,
+        "title": "修复 3 个 Node 校验脚本漏用 fs.realpathSync 导致的静默 rc=0",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | scripts/check-draft-isolation.mjs:L120-L122]",
+          "[Sage-Native-soul@2442814d | scripts/check-release-train.mjs:L169-L171]",
+          "[Sage-Native-soul@2442814d | scripts/check-trace-chain.mjs:L655-L655]"
+        ],
+        "repo_only_fix": "三处入口守卫统一改用 fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))，消除 macOS /tmp 软链下静默空输出。"
+      },
+      {
+        "id": "SOUL-03",
+        "severity": "P1",
+        "touches_contract_hash": false,
+        "title": "补齐 build_pages_site.py 与 GATE_6 遗漏的 docs/knowledge/",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | scripts/build_pages_site.py:L32-L42]",
+          "[Sage-Native-soul@2442814d | scripts/soul_gate_checks.py:L543-L546]"
+        ],
+        "repo_only_fix": "在 build_pages_site.py 的 DOCS_SUBDIRS 与 GATE_6 required_dirs 中补入 \"knowledge\"。"
+      },
+      {
+        "id": "SOUL-04",
+        "severity": "P1",
+        "touches_contract_hash": false,
+        "title": "修复 sync_prd_blueprint_html.py Python 3.9 SyntaxError 与硬编码旧锚点",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | scripts/sync_prd_blueprint_html.py:L101-L106]",
+          "[Sage-Native-soul@2442814d | scripts/sync_prd_blueprint_html.py:L225-L254]"
+        ],
+        "repo_only_fix": "头部添加 # -*- coding: utf-8 -*- 并改为从 constitution-manifest.json 读取版本/锚点后重生成 blueprint-stable.html。"
+      },
+      {
+        "id": "SOUL-05",
+        "severity": "P1",
+        "touches_contract_hash": false,
+        "title": "补齐 constitution-ci.yml 漏跑检查与陈旧 Epoch/Gate 标签",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | .github/workflows/constitution-ci.yml:L43-L56]",
+          "[Sage-Native-soul@2442814d | .github/workflows/pages.yml:L23-L45]"
+        ],
+        "repo_only_fix": "在 constitution-ci.yml 补跑 check-trace-chain.mjs --manifest-only 与 build_pages_site.py --out，Epoch v1.2 改 v1.3；pages.yml 7-Gate 改 8-Gate。"
+      },
+      {
+        "id": "SOUL-06",
+        "severity": "P1",
+        "touches_contract_hash": false,
+        "title": "消除 86 vs 87 决策分母脑裂",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/constitution-manifest.json:L6-L14]",
+          "[Sage-Native-soul@2442814d | scripts/soul_gate_checks.py:L246-L282]"
+        ],
+        "repo_only_fix": "放宽 GATE_3 对 \"D-01～D-86\" / \"86 项\" 的硬编码锁，统一全仓入口表述为 86 历史主册 + D-87 独立裁决 = 87 项。"
+      },
+      {
+        "id": "SOUL-07",
+        "severity": "P1",
+        "touches_contract_hash": false,
+        "title": "修复 2 处损坏的 Markdown 表格",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/knowledge/sage-ecosystem-secondary-plan-v2-stable.md:L92-L95]",
+          "[Sage-Native-soul@2442814d | docs/api/sage-standard-six-type-access-and-acceptance-stable.md:L171-L177]"
+        ],
+        "repo_only_fix": "L93 补第 4 列分隔符；L177 反引号内竖线改为 / 或转义 \\|。"
+      },
+      {
+        "id": "SOUL-08",
+        "severity": "P1",
+        "touches_contract_hash": false,
+        "title": "刷新 docs/contracts/README.md 与路线图兼容矩阵陈旧快照",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/contracts/README.md:L37-L81]",
+          "[Sage-Native-soul@2442814d | docs/architecture/sage-roadmap-release-train-and-compatibility-stable.md:L171-L173]"
+        ],
+        "repo_only_fix": "更新 18→24 条 D04-05、Epoch v1.2→1.3、归档过时的 14→18 迁移节，并更新路线图 12 项/0.2.7 描述。"
+      },
+      {
+        "id": "SOUL-09",
+        "severity": "P1",
+        "touches_contract_hash": false,
+        "title": "修正 docs/index.html 过期错误码与锁数量",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/index.html:L230-L230]",
+          "[Sage-Native-soul@2442814d | docs/index.html:L288-L292]"
+        ],
+        "repo_only_fix": "将 130 全域错误码改为 131、26 锁改为 36 锁。"
+      },
+      {
+        "id": "SOUL-10",
+        "severity": "P1",
+        "touches_contract_hash": false,
+        "title": "原位勘误 D-86 #8 / D-71 过期笔误 2026-03-31 → 2027-03-21",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/architecture/sage-decisions-native-agenticos-stable.md:L2442-L2442]",
+          "[Sage-Native-soul@2442814d | docs/architecture/sage-decisions-native-agenticos-stable.md:L2912-L2912]"
+        ],
+        "repo_only_fix": "将两处散文笔误修正为 2027-03-21 并重同步蓝图 HTML。"
+      },
+      {
+        "id": "SOUL-11",
+        "severity": "P1",
+        "touches_contract_hash": false,
+        "title": "扩展 GATE_3 陈旧词禁令与 GATE_7 Markdown 表格检查",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | scripts/soul_gate_checks.py:L294-L312]",
+          "[Sage-Native-soul@2442814d | scripts/soul_gate_checks.py:L585-L601]"
+        ],
+        "repo_only_fix": "GATE_3 纳入 130/26 锁/14→18/2026-03-31 禁令；GATE_7 增加表格列数一致性检查并明确存量修改文件策略。"
+      },
+      {
+        "id": "SOUL-12",
+        "severity": "P2",
+        "touches_contract_hash": false,
+        "title": "清理 docs/ → drafts/ 相对路径与 GitHub 绝对链接泄漏",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/integration/sage-repo-contribution-pointer-stable.md:L46-L160]",
+          "[Sage-Native-soul@2442814d | docs/knowledge/sage-ecosystem-secondary-plan-v2-stable.md:L140-L140]"
+        ],
+        "repo_only_fix": "清理正式层指向 drafts/ 的引用并升级 check-draft-isolation.mjs 检测 blob/main/drafts/ 绝对 URL。"
+      },
+      {
+        "id": "SOUL-13",
+        "severity": "P2",
+        "touches_contract_hash": false,
+        "title": "清除陈旧草案横幅、占位符与计划状态",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/specs/sage-six-repo-capability-mapping-stable.md:L1-L16]",
+          "[Sage-Native-soul@2442814d | docs/governance/test-target-freeze.json:L11-L11]",
+          "[Sage-Native-soul@2442814d | docs/governance/raci-roster.yaml:L31-L32]",
+          "[Sage-Native-soul@2442814d | .kiro/plan/task_plan.md:L6-L29]"
+        ],
+        "repo_only_fix": "去除 D-61 草案横幅，刷新 D-87:L40、test-target-freeze.json（1.2→1.3）、raci-roster.yaml 说明与归档 task_plan.md。"
+      },
+      {
+        "id": "SOUL-14",
+        "severity": "P2",
+        "touches_contract_hash": false,
+        "title": "移除 5 个脚本中硬编码的兄弟仓名 ../Sage",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | scripts/check-evidence-sync.mjs:L114-L114]",
+          "[Sage-Native-soul@2442814d | scripts/check-release-train.mjs:L145-L146]",
+          "[Sage-Native-soul@2442814d | scripts/check-trace-chain.mjs:L8-L8]"
+        ],
+        "repo_only_fix": "统一抽为环境变量（如 SAGE_DESKTOP_REPO / SAGE_STORE_REPO），缺失时给出清晰错误提示。"
+      },
+      {
+        "id": "SOUL-15",
+        "severity": "P2",
+        "touches_contract_hash": false,
+        "title": "清理重复远端分支并拆分逼近 850 行的 check-contracts.mjs",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | scripts/check-contracts.mjs:L1-L30]"
+        ],
+        "repo_only_fix": "清理已合入/重复远端分支，拆分 832 行 check-contracts.mjs 并评估降级静态盘点门禁为报告。"
+      },
+      {
+        "id": "SOUL-16",
+        "severity": "P0",
+        "touches_contract_hash": true,
+        "title": "修复 work-packages-138.v1.json 与 D-62/D-81/D-86 #5 集合对撞",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/contracts/catalogs/work-packages-138.v1.json:L5-L26]",
+          "[Sage-Native-soul@2442814d | docs/architecture/sage-decisions-native-agenticos-stable.md:L1970-L1972]"
+        ],
+        "repo_only_fix": "对齐 D-62 首批 18 包集合（消除 9 缺失/9 替换及 15+3 vs 13+5 分裂），注明 dev10=16 源自 P-01a/b 拆分并核对 6 vs 7 线口径。"
+      },
+      {
+        "id": "SOUL-17",
+        "severity": "P1",
+        "touches_contract_hash": true,
+        "title": "为 D04-05 规则 #1～#17 补齐显式 severity 字段",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/contracts/sage-d04-05-seller-sanitization-v1.json:L9-L144]"
+        ],
+        "repo_only_fix": "为前 17 条规则补齐 hard_block / ui_warning，并在 Schema 中将 severity 设为 required。"
+      },
+      {
+        "id": "SOUL-18",
+        "severity": "P1",
+        "touches_contract_hash": true,
+        "title": "刷新 capability-trace-manifest.v1.json 滞留的 18 规则快照",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/contracts/bindings/capability-trace-manifest.v1.json:L23-L46]"
+        ],
+        "repo_only_fix": "更新桌面 18/24 快照至 24/24 或显式标明历史快照日期，并说明 97/108 gap 与文档口径差异。"
+      },
+      {
+        "id": "SOUL-19",
+        "severity": "P1",
+        "touches_contract_hash": true,
+        "title": "错误码注册表补齐卖家安全文案与区分 4 个计算器业务结果码",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/contracts/registries/sage-error-codes-v1.json:L53-L60]"
+        ],
+        "repo_only_fix": "为 131 错误码补齐可选卖家文案字段，明确区分 HTTP 拒绝码与 ReasonCode 业务结果码。"
+      },
+      {
+        "id": "SOUL-20",
+        "severity": "P1",
+        "touches_contract_hash": true,
+        "title": "收紧 JSON Schema additionalProperties 宽严不一",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/contracts/schemas/sage-bindings-v1.schema.json:L83-L104]",
+          "[Sage-Native-soul@2442814d | docs/contracts/sage-desktop-bearer-v1.schema.json:L662-L751]"
+        ],
+        "repo_only_fix": "sage-bindings-v1 三处 additionalProperties: true 改为 false；desktop-bearer 6 个对象节点补齐 additionalProperties: false。"
+      },
+      {
+        "id": "SOUL-21",
+        "severity": "P2",
+        "touches_contract_hash": true,
+        "title": "为弃用桥接键 store_seat_ref 标定退场日",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/contracts/bindings/seat-bindings.v1.json:L15-L54]"
+        ],
+        "repo_only_fix": "新增 deprecated_sunset_date 或迁入 legacy_compat 可选子块。"
+      },
+      {
+        "id": "SOUL-22",
+        "severity": "P2",
+        "touches_contract_hash": true,
+        "title": "扩充契约夹具覆盖并为 capability-binding.v2 补独立 Schema",
+        "evidence": [
+          "[Sage-Native-soul@2442814d | docs/contracts/bindings/capability-binding.v2.json:L1-L20]"
+        ],
+        "repo_only_fix": "扩充 D04-05 正例与 identity-provisioning 边界向量，新增 sage-bindings-v2.schema.json。"
+      }
+    ],
+    "sage_2_0": [
+      {
+        "id": "STORE-01",
+        "severity": "P0",
+        "area": "web_and_store_ui",
+        "title": "打通 API Key 全生命周期真实接口并移除假密钥生成",
+        "evidence": [
+          "[Sage-2.0@cc834664 | web-store/src/stores/useRuntimeConsoleStore.ts:L481-L544]",
+          "[Sage-2.0@cc834664 | web-store/src/components/console/ConsoleUsageAndKeysView.tsx:L202-L235]",
+          "[Sage-2.0@cc834664 | backend/store_keys.py:L202-L206]"
+        ],
+        "repo_only_fix": "create 改传 validity_days 仅展示后端一次性真实 Key；rotate/revoke 接入真实后端；解析 GET keys/usage 响应并移除 catch 吞错。"
+      },
+      {
+        "id": "STORE-02",
+        "severity": "P0",
+        "area": "web_and_store_ui",
+        "title": "修复设备码授权 DeviceAuthView 方法与字段错配",
+        "evidence": [
+          "[Sage-2.0@cc834664 | web-store/src/components/device/DeviceAuthView.tsx:L80-L143]"
+        ],
+        "repo_only_fix": "/api/store/device/account 改 GET；confirm 改传 validity_days；移除硬编码候选账户并显式报错。"
+      },
+      {
+        "id": "STORE-03",
+        "severity": "P0",
+        "area": "web_and_store_ui",
+        "title": "移除核心写流 catch {} 假成功回退与未鉴权裸上传",
+        "evidence": [
+          "[Sage-2.0@cc834664 | web-store/src/components/trial-remote/WebRunWizardView.tsx:L201-L212]",
+          "[Sage-2.0@cc834664 | web-store/src/components/governance/AccessPlanView.tsx:L138-L157]",
+          "[Sage-2.0@cc834664 | web-store/src/components/governance/ExitImpactView.tsx:L315-L326]",
+          "[Sage-2.0@cc834664 | web-store/src-internal/components/OfficialReviewDesk.tsx:L158-L170]"
+        ],
+        "repo_only_fix": "文件上传携带 X-CSRFToken/X-Billing-Account；ExitImpactView 传入 fetchImpl；禁用本地合成 AP/EX 伪成功回退。"
+      },
+      {
+        "id": "STORE-04",
+        "severity": "P0",
+        "area": "web_and_store_ui",
+        "title": "修正交付物下载 URL 匹配真实路由 /api/store/downloads/",
+        "evidence": [
+          "[Sage-2.0@cc834664 | web-store/src/lib/runtime-console-data.ts:L288-L298]",
+          "[Sage-2.0@cc834664 | backend/urls.py:L34-L34]"
+        ],
+        "repo_only_fix": "将硬编码 /deliverables/ 对齐为 /api/store/downloads/<number>/<name>。"
+      },
+      {
+        "id": "STORE-05",
+        "severity": "P0",
+        "area": "django_commerce_governance",
+        "title": "修复 settings.py 硬编码 False 吞掉部署开关",
+        "evidence": [
+          "[Sage-2.0@cc834664 | backend/settings.py:L199-L199]",
+          "[Sage-2.0@cc834664 | backend/settings.py:L244-L245]",
+          "[Sage-2.0@cc834664 | backend/settings.py:L306-L313]"
+        ],
+        "repo_only_fix": "STORE_WORKFLOW_LIVE_CHARGE_ENABLED 改为读取环境变量；理顺 billing_sales.json 与默认布尔值的覆盖顺序。"
+      },
+      {
+        "id": "STORE-06",
+        "severity": "P0",
+        "area": "django_commerce_governance",
+        "title": "修复微信回调重放 paid_at 微差触发 HTTP 500 RECEIPT_CONFLICT",
+        "evidence": [
+          "[Sage-2.0@cc834664 | backend/commerce/billing.py:L1602-L1608]",
+          "[Sage-2.0@cc834664 | backend/payments.py:L688-L693]"
+        ],
+        "repo_only_fix": "同 order_id/amount_minor/currency 幂等重放沿用首次已入账 paid_at（与 alipay 一致）。"
+      },
+      {
+        "id": "STORE-07",
+        "severity": "P0",
+        "area": "docker_nginx_egress_ci",
+        "title": "移除 compose.store*.yaml 明文密钥并挂载 .sagepack 私钥 secret",
+        "evidence": [
+          "[Sage-2.0@cc834664 | drafts/restricted-deploy/compose.store.yaml:L22-L22]",
+          "[Sage-2.0@cc834664 | drafts/restricted-deploy/compose.store-standalone.yaml:L47-L63]",
+          "[Sage-2.0@cc834664 | backend/store_v2_wave2_bundles.py:L127-L147]"
+        ],
+        "repo_only_fix": "密钥收敛至只读 /run/secrets/auth_credentials.json 并注入 SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE。"
+      },
+      {
+        "id": "STORE-08",
+        "severity": "P1",
+        "area": "web_and_store_ui",
+        "title": "修复 index-en.html 机械替换造成的中英混杂损坏",
+        "evidence": [
+          "[Sage-2.0@cc834664 | index-en.html:L242-L247]",
+          "[Sage-2.0@cc834664 | index-en.html:L1834-L1846]"
+        ],
+        "repo_only_fix": "重写 src/localize_en.py 替换策略，清除 JSON 文案与 CSS 选择器中的中文残留碎片。"
+      },
+      {
+        "id": "STORE-09",
+        "severity": "P1",
+        "area": "web_and_store_ui",
+        "title": "修正 download*.html 与 desktop-release.json Ed25519 失实描述",
+        "evidence": [
+          "[Sage-2.0@cc834664 | src/desktop-release.json:L7-L8]",
+          "[Sage-2.0@cc834664 | pages/download.html:L23-L25]"
+        ],
+        "repo_only_fix": "更正为 AccessPlan HMAC-SHA256 签名（与 Ed25519 .sagepack 组件包区分）并重跑 build.py。"
+      },
+      {
+        "id": "STORE-10",
+        "severity": "P1",
+        "area": "web_and_store_ui",
+        "title": "对齐 scope-validator.ts 缺失的 4 项后端校验",
+        "evidence": [
+          "[Sage-2.0@cc834664 | web-store/src/lib/scope-validator.ts:L43-L258]",
+          "[Sage-2.0@cc834664 | backend/store_operating_scope.py:L50-L398]"
+        ],
+        "repo_only_fix": "补齐 ISO-3166 alpha-2 集合校验、敏感令牌拦截、真实日历合法性与 732 天跨度上限。"
+      },
+      {
+        "id": "STORE-11",
+        "severity": "P1",
+        "area": "web_and_store_ui",
+        "title": "对齐前端 sanitization.ts 与后端 24 条 D04-05 规则",
+        "evidence": [
+          "[Sage-2.0@cc834664 | web-store/src/lib/sanitization.ts:L41-L81]",
+          "[Sage-2.0@cc834664 | backend/store_v2_serializers.py:L38-L72]"
+        ],
+        "repo_only_fix": "同步全量 24 条脱敏规则及 FORBIDDEN_PROVENANCE_TERM 至前端。"
+      },
+      {
+        "id": "STORE-12",
+        "severity": "P1",
+        "area": "web_and_store_ui",
+        "title": "清除卖家 UI 硬编码英文与内部波次黑话",
+        "evidence": [
+          "[Sage-2.0@cc834664 | web-store/src/components/console/ConsoleUsageAndKeysView.tsx:L479-L479]",
+          "[Sage-2.0@cc834664 | web-store/src/components/device/DeviceAuthView.tsx:L286-L286]",
+          "[Sage-2.0@cc834664 | web-store/src/components/governance/VersionUpdateView.tsx:L177-L177]"
+        ],
+        "repo_only_fix": "汉化硬编码英文并替换波 1/波 2 缺口/standalone/0 伪购买按钮等内部术语。"
+      },
+      {
+        "id": "STORE-13",
+        "severity": "P1",
+        "area": "django_commerce_governance",
+        "title": "为 4 处支付时间校验增加有界时钟偏移容忍",
+        "evidence": [
+          "[Sage-2.0@cc834664 | backend/payments.py:L579-L580]",
+          "[Sage-2.0@cc834664 | backend/payments.py:L679-L680]",
+          "[Sage-2.0@cc834664 | backend/payments.py:L1000-L1001]",
+          "[Sage-2.0@cc834664 | backend/payments.py:L1190-L1191]"
+        ],
+        "repo_only_fix": "允许合理 NTP 偏差窗口（如 ±300s），避免渠道时钟快 1-2s 拒收真实收款。"
+      },
+      {
+        "id": "STORE-14",
+        "severity": "P1",
+        "area": "django_commerce_governance",
+        "title": "修正生产支付宝回调/对账/退款的 sandbox-* 事件前缀",
+        "evidence": [
+          "[Sage-2.0@cc834664 | backend/payments.py:L1044-L1045]"
+        ],
+        "repo_only_fix": "按 settings.ENVIRONMENT 区分 live-* 与 sandbox-* 前缀。"
+      },
+      {
+        "id": "STORE-15",
+        "severity": "P1",
+        "area": "django_commerce_governance",
+        "title": "修复 store_v2_access.py _visit() 静默跳过 explicit_gap 必选依赖",
+        "evidence": [
+          "[Sage-2.0@cc834664 | backend/store_v2_access.py:L197-L208]"
+        ],
+        "repo_only_fix": "必选依赖为 explicit_gap 且未发布时返回 422 REQUIRED_DEPENDENCY_UNAVAILABLE。"
+      },
+      {
+        "id": "STORE-16",
+        "severity": "P1",
+        "area": "django_commerce_governance",
+        "title": "评审并合入 origin/fix/credits-min-30（da872d7）",
+        "evidence": [
+          "[Sage-2.0@cc834664 | backend/commerce/fixtures/billing_products_2026_12.json:L1-L40]"
+        ],
+        "repo_only_fix": "完成回归评审后将 30 元最低加购门槛分支合入主干或显式关闭。"
+      },
+      {
+        "id": "STORE-17",
+        "severity": "P1",
+        "area": "docker_nginx_egress_ci",
+        "title": "为 /releases 添加 Cache-Control: no-cache 并统一 Nginx 超时",
+        "evidence": [
+          "[Sage-2.0@cc834664 | drafts/restricted-deploy/docker-nginx.conf:L97-L98]",
+          "[Sage-2.0@cc834664 | drafts/restricted-deploy/docker-nginx.conf:L227-L232]",
+          "[Sage-2.0@cc834664 | drafts/restricted-deploy/store-nginx.conf:L69-L70]"
+        ],
+        "repo_only_fix": "显式加 no-cache，统一 35s/65s 读写超时并声明 proxy_buffering。"
+      },
+      {
+        "id": "STORE-18",
+        "severity": "P1",
+        "area": "docker_nginx_egress_ci",
+        "title": "宿主机 store.sagegogo.com.conf 日志脱敏与 4 路径 CORS/尾斜杠治理",
+        "evidence": [
+          "[Sage-2.0@cc834664 | drafts/restricted-deploy/store.sagegogo.com.conf:L31-L31]",
+          "[Sage-2.0@cc834664 | drafts/restricted-deploy/prod-20261107/nginx-sagegogo.conf:L133-L172]"
+        ],
+        "repo_only_fix": "切换 access_log 至 sage_no_query，显式处理 OPTIONS、/.well-known/* 与 /mcp/v1/。"
+      },
+      {
+        "id": "STORE-19",
+        "severity": "P1",
+        "area": "docker_nginx_egress_ci",
+        "title": "显式处理 egress 动态撤销端点与直连旁路死胡同",
+        "evidence": [
+          "[Sage-2.0@cc834664 | drafts/restricted-deploy/compose.egress.yaml:L38-L40]",
+          "[Sage-2.0@cc834664 | backend/desktop_governance/api.py:L485-L485]"
+        ],
+        "repo_only_fix": "明确动态撤销端点受 allowlist 管控，并在 internal: true 下禁用无效直连旁路。"
+      },
+      {
+        "id": "STORE-20",
+        "severity": "P1",
+        "area": "docker_nginx_egress_ci",
+        "title": "接入 verify:m3、env↔settings 对齐检查与 .map 零泄漏门禁",
+        "evidence": [
+          "[Sage-2.0@cc834664 | web-store/package.json:L6-L14]",
+          "[Sage-2.0@cc834664 | scripts/gate.sh:L107-L109]",
+          "[Sage-2.0@cc834664 | web-store/next.config.ts:L9-L20]"
+        ],
+        "repo_only_fix": "在 package.json/gate.sh 接入 verify-m3-build.mjs、SourceMap 零泄漏断言、SAGE_* 消费检查及真实 Django E2E。"
+      },
+      {
+        "id": "STORE-21",
+        "severity": "P2",
+        "area": "web_and_store_ui",
+        "title": "将 pricing/trial/checkout 的 <noscript> 改为中性文案",
+        "evidence": [
+          "[Sage-2.0@cc834664 | src/pages/pricing.html:L3-L3]",
+          "[Sage-2.0@cc834664 | src/pages/trial.html:L13-L13]"
+        ],
+        "repo_only_fix": "移除写死的「当前未开放收款/真实任务尚未开放」，避免开闸后矛盾。"
+      },
+      {
+        "id": "STORE-22",
+        "severity": "P2",
+        "area": "web_and_store_ui",
+        "title": "修正 00-MASTER-PLAN.md 过期路径与 gate.sh 注释计数",
+        "evidence": [
+          "[Sage-2.0@cc834664 | docs/store-refactor/00-MASTER-PLAN.md:L25-L25]",
+          "[Sage-2.0@cc834664 | scripts/gate.sh:L35-L39]"
+        ],
+        "repo_only_fix": "operating-scope.ts 改 scope-validator.ts；47 更新为动态或实际 50。"
+      },
+      {
+        "id": "STORE-23",
+        "severity": "P2",
+        "area": "django_commerce_governance",
+        "title": "补齐 expire_unpaid_order 定时清理命令与部署规范",
+        "evidence": [
+          "[Sage-2.0@cc834664 | backend/commerce/billing.py:L482-L492]"
+        ],
+        "repo_only_fix": "补充管理命令与 cron/timer 周期调度文档。"
+      },
+      {
+        "id": "STORE-24",
+        "severity": "P2",
+        "area": "django_commerce_governance",
+        "title": "评估 MIN_DESKTOP_VERSION 与 MIN_CONTRACT_EPOCH 基线策略",
+        "evidence": [
+          "[Sage-2.0@cc834664 | backend/desktop_auth.py:L65-L66]"
+        ],
+        "repo_only_fix": "明确 (0, 2, 11) / (1, 1) 是否随 v0.3.0 保留旧版兼容窗口。"
+      }
+    ],
+    "sanbao": [
+      {
+        "id": "SANBAO-01",
+        "severity": "P0",
+        "area": "security_packaging_ux",
+        "runtime_tier": "HALF-WIRED",
+        "title": "区分 Keychain 瞬态拒权与密文损坏，禁止误销毁 session-vault.sealed.v1",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/authority/token-vault-persistence.ts:L226-L234]"
+        ],
+        "repo_only_fix": "decryptString 抛错时保留原文件并返回 cipher-unavailable/keychain-denied 引导重试。"
+      },
+      {
+        "id": "SANBAO-02",
+        "severity": "P0",
+        "area": "security_packaging_ux",
+        "runtime_tier": "HALF-WIRED",
+        "title": "为本地账本与需求登记补齐 (issuer, subject) 属主绑定并接线 purgeSessionResidue",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/billing-account-store.ts:L41-L50]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/store-catalog-and-signups.ts:L108-L126]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/security/session-purge.ts:L65-L65]"
+        ],
+        "repo_only_fix": "写入 ownerKey 并隔离换号读写与 flushPendingSignups；登出/换号流真实调用 purgeSessionResidue。"
+      },
+      {
+        "id": "SANBAO-03",
+        "severity": "P0",
+        "area": "main_host_runtime",
+        "runtime_tier": "HALF-WIRED",
+        "title": "解除 AGT-006/007/009 与 AGT-044 对自身 requiredCalculators 的策略拦截",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/base/expert-tool-policy-core.ts:L24-L62]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/experts/cold-start-skill-bodies-launch.ts:L9-L26]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/experts/cold-start-skill-bodies-expansion.ts:L12-L22]"
+        ],
+        "repo_only_fix": "受控放开对应只读确定性核算器类别，恢复 20/71 份冷启动技能可用性。"
+      },
+      {
+        "id": "SANBAO-04",
+        "severity": "P0",
+        "area": "main_host_runtime",
+        "runtime_tier": "HALF-WIRED",
+        "title": "移除自动调用旧版硬编码默认值 commerce_margin_calc",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/commerce-session-bridge.ts:L389-L404]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/commerce-operator-service.ts:L137-L145]"
+        ],
+        "repo_only_fix": "切换为 BigInt 定点无默认值 gross_margin_breakeven_roas，缺参数返回待补充。"
+      },
+      {
+        "id": "SANBAO-05",
+        "severity": "P0",
+        "area": "main_host_runtime",
+        "runtime_tier": "HALF-WIRED",
+        "title": "升级存量 Profile 时幂等补齐内置 MCP 算子行",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/runtime/runtime-capabilities-store.ts:L273-L285]"
+        ],
+        "repo_only_fix": "即使配置文件已存在，缺失内置算子且未显式禁用时仍合并追加。"
+      },
+      {
+        "id": "SANBAO-06",
+        "severity": "P1",
+        "area": "main_host_runtime",
+        "runtime_tier": "REAL-E2E",
+        "title": "为 ShellHostProcess 增加崩溃退避自动重启与挂死看门狗",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/runtime/host-process.ts:L192-L195]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/runtime/host-process.ts:L631-L642]"
+        ],
+        "repo_only_fix": "外包 Host Supervisor 与心跳看门狗，消除单发 terminal=true 永久不可用。"
+      },
+      {
+        "id": "SANBAO-07",
+        "severity": "P1",
+        "area": "main_host_runtime",
+        "runtime_tier": "REAL-E2E",
+        "title": "修复 .xlsx 写回 TOCTOU 咨询锁与 appendLedger 失败回滚",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/files/excel-diff-engine.ts:L591-L666]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/files/excel-diff-engine.ts:L949-L973]"
+        ],
+        "repo_only_fix": "增加锁文件/inode 复核，台账写失败时用 0600 备份立即原子回滚。"
+      },
+      {
+        "id": "SANBAO-08",
+        "severity": "P1",
+        "area": "security_packaging_ux",
+        "runtime_tier": "HALF-WIRED",
+        "title": "修正 oidc-adapter.ts 会话过期时间来源为 access_token.exp",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/authority/oidc-adapter.ts:L292-L302]"
+        ],
+        "repo_only_fix": "取 access_token.exp/expires_in 与 id_token.exp 中更短的合理值。"
+      },
+      {
+        "id": "SANBAO-09",
+        "severity": "P1",
+        "area": "main_host_runtime",
+        "runtime_tier": "HALF-WIRED",
+        "title": "修复 auto-updater.ts 监听器泄漏、缺 update-not-available 与 301/302 重定向",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/shell/auto-updater.ts:L420-L423]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/shell/auto-updater.ts:L473-L476]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/shell/auto-updater.ts:L980-L994]"
+        ],
+        "repo_only_fix": "改 once/finally 清理监听、补监听 update-not-available 并支持最多 3 跳安全重定向。"
+      },
+      {
+        "id": "SANBAO-10",
+        "severity": "P1",
+        "area": "main_host_runtime",
+        "runtime_tier": "HALF-WIRED",
+        "title": "补全 AccessPlan retainSafe=false 全资源回滚并删除死分支",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/access-plan-coordinator.ts:L463-L482]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/access-plan-coordinator.ts:L506-L535]"
+        ],
+        "repo_only_fix": "回滚同步清理新建 KB/专家/预注册连接器，移除不可达 unknown 分支。"
+      },
+      {
+        "id": "SANBAO-11",
+        "severity": "P1",
+        "area": "surface_e2e_wiring",
+        "runtime_tier": "HALF-WIRED",
+        "title": "修复 AccessPlanPairingDrawer 假重试、硬编码 v1.0.0 与原始 slug",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/app/desktop/extensions/access-plan-pairing-drawer.tsx:L346-L383]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/app/desktop/extensions/access-plan-pairing-drawer.tsx:L508-L518]"
+        ],
+        "repo_only_fix": "failed_terminal 禁用重试按钮，读取真实版本并映射中文名称。"
+      },
+      {
+        "id": "SANBAO-12",
+        "severity": "P1",
+        "area": "surface_e2e_wiring",
+        "runtime_tier": "HALF-WIRED",
+        "title": "修复冷启动深链丢旧队列与 Hook 丢弃返回值",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/shell/store-deeplink-intake.ts:L265-L283]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/app/desktop/extensions/use-access-plan-deeplink.ts:L58-L94]"
+        ],
+        "repo_only_fix": "bindRuntime 按 FIFO 排空队列；Hook 消费 readPendingStoreAccessPlan() 返回值。"
+      },
+      {
+        "id": "SANBAO-13",
+        "severity": "P1",
+        "area": "surface_e2e_wiring",
+        "runtime_tier": "HALF-WIRED",
+        "title": "store-start/cancel/accept/appeal 成功后强制刷新 Credits 缓存",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/cloud-commerce-session-service.ts:L718-L728]"
+        ],
+        "repo_only_fix": "成功分支触发余额重拉或标记缓存失效。"
+      },
+      {
+        "id": "SANBAO-14",
+        "severity": "P1",
+        "area": "security_packaging_ux",
+        "runtime_tier": "HALF-WIRED",
+        "title": "desktop-governance-client.ts 移除硬锁定 personal 账号",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/desktop-governance-client.ts:L205-L217]"
+        ],
+        "repo_only_fix": "注入当前激活 billingAccountId，与 Store 客户端共享计费上下文。"
+      },
+      {
+        "id": "SANBAO-15",
+        "severity": "P2",
+        "area": "security_packaging_ux",
+        "runtime_tier": "HALF-WIRED",
+        "title": "清理 src/product/** 46+ 处工程术语并扩充词表门禁",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/commerce/overseas-commerce-engine.ts:L773-L773]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/app/desktop/settings/settings-profile-pane.tsx:L524-L528]",
+          "[Sanbao@d634ccfd | scripts/gates/gate-ui-terminology.mjs:L39-L57]"
+        ],
+        "repo_only_fix": "迁移技术词至折叠诊断区或替换卖家白话，并同步加入 FORBIDDEN_TERMS。"
+      },
+      {
+        "id": "SANBAO-16",
+        "severity": "P2",
+        "area": "surface_e2e_wiring",
+        "runtime_tier": "HALF-WIRED",
+        "title": "清理 workflow-detail-drawer.tsx 遗留 sage://workflows/<slug> 拼接",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/app/desktop/extensions/workflow-detail-drawer.tsx:L84-L84]"
+        ],
+        "repo_only_fix": "缺 connectUri 时提示暂未提供外部直连地址。"
+      },
+      {
+        "id": "SANBAO-17",
+        "severity": "P2",
+        "area": "main_host_runtime",
+        "runtime_tier": "EXPLICIT-GATED",
+        "title": "充实 D-83 诊断包导出与增强 scrubMachinePath",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/main-boot-resilience.ts:L67-L78]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/settings/diagnostics-bundle.ts:L49-L51]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/main/settings/diagnostics-bundle.ts:L108-L126]"
+        ],
+        "repo_only_fix": "注入 3 项真实计数、附加脱敏日志尾段并扩充路径脱敏规则。"
+      },
+      {
+        "id": "SANBAO-18",
+        "severity": "P2",
+        "area": "surface_e2e_wiring",
+        "runtime_tier": "HALF-WIRED",
+        "title": "优化无模型 Key 首启引导与成果页硬编码快捷列表",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/app/desktop/settings/onboarding-page.tsx:L238-L253]",
+          "[Sanbao@d634ccfd | apps/sage-shell/src/product/app/desktop/ui/page-secondary-views.tsx:L346-L351]"
+        ],
+        "repo_only_fix": "同屏支持切换其他模型服务，解除 workflowOptions 单项硬编码。"
+      },
+      {
+        "id": "SANBAO-19",
+        "severity": "P2",
+        "area": "security_packaging_ux",
+        "runtime_tier": "EXPLICIT-GATED",
+        "title": "收紧 root-ownership-matrix.mjs 通过判据与 mock keychain 标注",
+        "evidence": [
+          "[Sanbao@d634ccfd | scripts/acceptance/root-ownership-matrix.mjs:L46-L47]",
+          "[Sanbao@d634ccfd | scripts/acceptance/root-ownership-matrix.mjs:L744-L745]"
+        ],
+        "repo_only_fix": "拆分 artifactValid 与 releaseVerified，禁止将 6/22 或 mock keychain 记作无条件 passed: true。"
+      },
+      {
+        "id": "SANBAO-20",
+        "severity": "P2",
+        "area": "security_packaging_ux",
+        "runtime_tier": "REAL-E2E",
+        "title": "消除 desktop-live-check.mjs 写白名单放宽盲区",
+        "evidence": [
+          "[Sanbao@d634ccfd | apps/sage-shell/test/support/desktop-live-check.mjs:L57-L63]"
+        ],
+        "repo_only_fix": "区分只读查询与真写路由，收窄引导段写白名单。"
+      },
+      {
+        "id": "SANBAO-21",
+        "severity": "P2",
+        "area": "security_packaging_ux",
+        "runtime_tier": "EXPLICIT-GATED",
+        "title": "修正 4 处仓内文档、WP-D01-06 YAML 与版本漂移",
+        "evidence": [
+          "[Sanbao@d634ccfd | docs/specs/2026-12-12-stitch-27-surface-contract.json:L13-L35]",
+          "[Sanbao@d634ccfd | docs/adr/ADR-0687.md:L61-L65]",
+          "[Sanbao@d634ccfd | docs/evidence/dev-00/WP-D01-06.md:L1-L31]",
+          "[Sanbao@d634ccfd | apps/sage-shell/package.json:L1-L5]"
+        ],
+        "repo_only_fix": "统一 Stitch 项目号、更新 ADR-0687 D5 至 Epoch 1.3、对齐 WP-D01-06 YAML status 与明确版本号口径。"
+      },
+      {
+        "id": "SANBAO-22",
+        "severity": "P2",
+        "area": "security_packaging_ux",
+        "runtime_tier": "STATIC-MOCK",
+        "title": "补齐 stitch-visual-parity.mjs 离线快照局限提示",
+        "evidence": [
+          "[Sanbao@d634ccfd | scripts/gates/stitch-visual-parity.mjs:L1-L14]",
+          "[Sanbao@d634ccfd | scripts/gate.mjs:L178-L184]"
+        ],
+        "repo_only_fix": "在 gate:full 汇总显式标注其仅核验历史 PNG 摘要，不代表实时渲染通过。"
+      }
+    ]
+  },
+  "cross_repo_coordinated_actions": [
+    {
+      "id": "XREPO-01",
+      "severity": "C0",
+      "seam": "contract_pin",
+      "symptom": "Soul Track-2 升版将使 049ea001 锁失效，且 [schema-only] 消费测试无法拦截 HTTP 线协议错配。",
+      "evidence": [
+        "[Sage-Native-soul@2442814d | README.md:L100-L100]",
+        "[Sage-2.0@cc834664 | backend/desktop_contract_tests.py:L311-L312]",
+        "[Sage-2.0@cc834664 | backend/desktop_contract_tests.py:L809-L817]",
+        "[Sanbao@d634ccfd | apps/sage-shell/test/contracts-pin-integrity.spec.ts:L112-L294]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "合入 SOUL-16..22 与 §6 新增 6 项协议契约，升版 Epoch 1.4 并重签 docs/contracts/contracts-pin.json。",
+        "sage_2_0": "锁步更新 contracts-pin.json 与 desktop_contract_tests.py 新锚点，补充真实前后端字段对撞测试。",
+        "sanbao": "锁步更新 contracts-pin.json 与 contracts-pin-integrity.spec.ts 新锚点，CI 强制禁 skipIf 静默跳过。"
+      },
+      "execution_order": "Sage-Native-soul -> (Sage-2.0 || Sanbao)",
+      "verification": "三仓 verify-pin 指向同一新 SOUL_COMMIT_SHA 与 SOUL_PIN_SHA256 100% PASS，真实字段对撞测试全绿。"
+    },
+    {
+      "id": "XREPO-02",
+      "severity": "C0",
+      "seam": "contract_pin",
+      "symptom": "8/8 VERIFIED-GA 宣称掩盖了 6/22 mock-keychain、WP-D01-06 YAML status: proposed 及 web-store STATIC-MOCK。",
+      "evidence": [
+        "[Sage-Native-soul@2442814d | README.md:L98-L102]",
+        "[Sage-Native-soul@2442814d | docs/architecture/sage-governance-ud-gap-signoff-ledger-stable.md:L270-L295]",
+        "[Sanbao@d634ccfd | docs/evidence/2026-12-23-signed-0-3-0-root-ownership-matrix.json:L503-L523]",
+        "[Sanbao@d634ccfd | docs/evidence/dev-00/WP-D01-06.md:L1-L31]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "修订 README.md、治理台账 §7.3 与路线图，如实标注 6/22、mock-keychain 与 Store V2 真实水位。",
+        "sage_2_0": "清零伪成功 STATIC-MOCK 并如实披露开关默认态与未激活工作流。",
+        "sanbao": "补齐 WP-D01-06.md YAML signoff_mode: verified-written 并拆分 artifactValid 与 releaseVerified。"
+      },
+      "execution_order": "(Sanbao || Sage-2.0) -> Sage-Native-soul",
+      "verification": "治理台账每条 VERIFIED-GA 均可回溯到无 mock 的真实实测证据。"
+    },
+    {
+      "id": "XREPO-03",
+      "severity": "C0",
+      "seam": "auth_nginx_egress",
+      "symptom": "D-69 手机单轨首登 403 错配：Soul/desktop_auth 要求非标准 phone_verified 且缺 '+' 前缀，而 Logto 与 oidc_rp 使用 phone_number_verified。",
+      "evidence": [
+        "[Sage-Native-soul@2442814d | docs/contracts/schemas/sage-identity-provisioning-v1.schema.json:L26-L33]",
+        "[Sage-2.0@cc834664 | backend/desktop_auth.py:L359-L362]",
+        "[Sage-2.0@cc834664 | backend/oidc_rp.py:L420-L423]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "将 sage-identity-provisioning-v1.schema.json 对齐标准 OIDC phone_number_verified 并注明 E.164 '+' 归一化规则。",
+        "sage_2_0": "修复 desktop_auth.py:360 读取 phone_number_verified 并对齐 oidc_rp.py:422-423 自动补 '+'。",
+        "sanbao": "同步 oidc-adapter.ts 声明校验与契约夹具，覆盖仅验证手机号的 Logto 令牌。"
+      },
+      "execution_order": "Sage-Native-soul -> Sage-2.0 -> Sanbao",
+      "verification": "手机单轨令牌（含 '+' 与不含 '+'）桌面首登均返回 HTTP 200 并成功建档。"
+    },
+    {
+      "id": "XREPO-04",
+      "severity": "C0",
+      "seam": "deeplink_accessplan",
+      "symptom": ".sagepack 缺生产私钥与客户端官方公钥钉扎，Sanbao 直接采信响应体自带的 bundle.pinnedPublicKeyPem 或退化为自签。",
+      "evidence": [
+        "[Sage-2.0@cc834664 | backend/store_v2_wave2_bundles.py:L127-L147]",
+        "[Sage-2.0@cc834664 | docs/store-refactor/01-WAVE2-SUPPLY-ACTIVATION-AND-CLIENT-SYNC-SPEC.md:L209-L209]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/access-plan-session-handlers.ts:L443-L465]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/main/knowledge/sagepack-bundle.ts:L160-L170]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "新增 sage-artifact-bundle-v1 契约，锁定 sage.sagepack.v1 结构、Ed25519 官方公钥钉扎及与 AccessPlan hmac-sha256 双层边界。",
+        "sage_2_0": "在生产注入 SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE 并发布固定官方公钥及轮换机制。",
+        "sanbao": "禁止采信响应体自带的 pinnedPublicKeyPem，改为客户端内置受控钉扎公钥，验签失败一律拒装。"
+      },
+      "execution_order": "Sage-Native-soul -> (Sage-2.0 || Sanbao)",
+      "verification": "自带攻击者公钥的自签 .sagepack 被 Sanbao 100% 拦截拒装，官方签名包验签通过。"
+    },
+    {
+      "id": "XREPO-05",
+      "severity": "C0",
+      "seam": "deeplink_accessplan",
+      "symptom": "AccessPlanView 伪签发且零回执轮询，_visit() 跳过 explicit_gap 必选依赖，Sanbao 缺 pending 状态与全资源回滚。",
+      "evidence": [
+        "[Sage-2.0@cc834664 | web-store/src/components/governance/AccessPlanView.tsx:L138-L157]",
+        "[Sage-2.0@cc834664 | backend/store_v2_access.py:L197-L208]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/access-plan-coordinator.ts:L463-L482]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "在 sage-access-plan-v1/sage-access-receipt-v1 固化客户端无密钥 SHA-256 校验与回执状态语义。",
+        "sage_2_0": "接通真实 POST /api/store/v1/access-plans、轮询 AccessReceipt 状态并拒签缺失必选依赖的计划。",
+        "sanbao": "补齐 pending 状态与 retainSafe=false 全资源回滚，真实上报回执并向用户展示终态。"
+      },
+      "execution_order": "Sage-Native-soul -> (Sage-2.0 || Sanbao)",
+      "verification": "Web 签发 -> 深链唤起 -> 桌面挂载 -> 宿主回执 -> Web 轮询回显全链路实跑通过。"
+    },
+    {
+      "id": "XREPO-06",
+      "severity": "C0",
+      "seam": "voc_shopify_billing",
+      "symptom": "VOC -> Shopify 首链与 purchase-2026-12 无法物理开闸闭环（硬编码 False、8 条工作流 preparing、两端能力未接线）。",
+      "evidence": [
+        "[Sage-Native-soul@2442814d | docs/contracts/registries/sage-commercial-catalog-purchase-2026-12.v1.json:L25-L44]",
+        "[Sage-2.0@cc834664 | backend/settings.py:L197-L245]",
+        "[Sage-2.0@cc834664 | backend/store_runs.py:L27-L94]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/storefront-service-bridge.ts:L236-L284]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "明确 enterprise 线下档与 Store 12 档映射、校准 decoupled_switches 开闸前置门。",
+        "sage_2_0": "打通 STORE_WORKFLOW_LIVE_CHARGE_ENABLED env 读取，经三权五门激活首链工作流并开放 VOC 结构化交付物。",
+        "sanbao": "将 storefront-service-bridge.ts 接入 Store VOC 真实交付物，保持 unpublished 草稿主题与人工签认门禁。"
+      },
+      "execution_order": "Sage-Native-soul -> Sage-2.0 -> Sanbao",
+      "verification": "沙箱购买 -> 首链 VOC 运行 -> Shopify 未发布草稿主题生成与审计记录全链闭环。"
+    },
+    {
+      "id": "XREPO-07",
+      "severity": "C1",
+      "seam": "release_autoupdate",
+      "symptom": "write-update-manifest.mjs 漏写 dmg_* 致 download.html 隐藏校验和，文案误标 Ed25519，/releases 缺 no-cache。",
+      "evidence": [
+        "[Sanbao@d634ccfd | packaging-sage/scripts/write-update-manifest.mjs:L37-L58]",
+        "[Sage-2.0@cc834664 | src/pages/download.html:L49-L64]",
+        "[Sage-2.0@cc834664 | src/desktop-release.json:L7-L8]",
+        "[Sage-2.0@cc834664 | drafts/restricted-deploy/docker-nginx.conf:L227-L232]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "新增 sage-desktop-update-feed-v1 契约，统一 latest-mac.json 的 zip 与 dmg 双制品字段。",
+        "sage_2_0": "更正 desktop-release.json 为 HMAC-SHA256，并在 Nginx /releases 显式加 Cache-Control: no-cache。",
+        "sanbao": "更新 write-update-manifest.mjs 输出 dmg_url/dmg_sha256/dmg_size_mb，auto-updater.ts 支持安全 301/302。"
+      },
+      "execution_order": "Sage-Native-soul -> (Sage-2.0 || Sanbao)",
+      "verification": "模拟 0.3.1 发布：download.html 保留完整 DMG 校验和与体积，客户端自更新跟随 302 成功。"
+    },
+    {
+      "id": "XREPO-08",
+      "severity": "C1",
+      "seam": "auth_nginx_egress",
+      "symptom": "OperatingScope 六维元组三仓非同构（Soul site/category/sku_scope vs Store product/period/campaign vs Sanbao account_label）。",
+      "evidence": [
+        "[Sage-Native-soul@2442814d | docs/contracts/schemas/sage-operating-scope-v1.schema.json:L6-L24]",
+        "[Sage-2.0@cc834664 | backend/store_operating_scope.py:L16-L41]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/access-plan-item-mounters.ts:L663-L676]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "裁决唯一权威六维元组定义，补齐 schema_version 与通道全集枚举。",
+        "sage_2_0": "对齐 store_operating_scope.py 与 scope-validator.ts 至唯一契约。",
+        "sanbao": "将 access-plan-contracts.ts 的无类型 Record<string, unknown> 改为强类型校验并移除 account_label 读取。"
+      },
+      "execution_order": "Sage-Native-soul -> (Sage-2.0 || Sanbao)",
+      "verification": "同一组六维测试向量在三仓校验结果 100% 一致。"
+    },
+    {
+      "id": "XREPO-09",
+      "severity": "C1",
+      "seam": "auth_nginx_egress",
+      "symptom": "store.sagegogo.com 旧 4 路径 301 误跳 /.well-known/* 与 /mcp/v1/，缺 OPTIONS CORS 与 egress 白名单契约。",
+      "evidence": [
+        "[Sage-2.0@cc834664 | drafts/restricted-deploy/prod-20261107/nginx-sagegogo.conf:L133-L172]",
+        "[Sage-2.0@cc834664 | drafts/restricted-deploy/store-nginx.conf:L66-L80]",
+        "[Sage-2.0@cc834664 | drafts/restricted-deploy/store.sagegogo.com.conf:L31-L31]",
+        "[Sage-2.0@cc834664 | drafts/restricted-deploy/docker-nginx.conf:L189-L219]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "新增 sage-ingress-routing-contract-v1 与 registries/sage-egress-allowlist-v1。",
+        "sage_2_0": "统一双 Nginx 拓扑对 /mcp/v1/、/.well-known/*、OPTIONS 预检、Authorization 透传与日志脱敏语义。",
+        "sanbao": "冻结并测试全量出站 HTTP 路径清单（/api/desktop/*、/mcp/v1、/.well-known/*）。"
+      },
+      "execution_order": "Sage-Native-soul -> Sage-2.0 -> Sanbao",
+      "verification": "store.sagegogo.com 对 /.well-known/*、/mcp/v1、/mcp/v1/ 与 OPTIONS 均按契约响应 200。"
+    },
+    {
+      "id": "XREPO-10",
+      "severity": "C1",
+      "seam": "auth_nginx_egress",
+      "symptom": "D-70 缺 Tenant 模型叠加客户端硬锁 personal；D-72 服务端同步吊销与 24h 离线主权边界未收敛。",
+      "evidence": [
+        "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/desktop-governance-client.ts:L205-L217]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/main/authority/offline-sovereignty.ts:L18-L65]",
+        "[Sage-2.0@cc834664 | backend/desktop_auth.py:L352-L352]",
+        "[Sage-2.0@cc834664 | backend/desktop_governance/api.py:L93-L93]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "固化 D-71 过渡日 2027-03-21 及云端即时吊销 vs 本机离线主权态的边界契约。",
+        "sage_2_0": "补齐 Tenant/TenantMembership/OrgUnit 最小三表并明确企业治理权限语义。",
+        "sanbao": "解除 desktop-governance-client.ts personal 硬锁；吊销或重连后立即清理挂起队列与陈旧 Credits 缓存。"
+      },
+      "execution_order": "Sage-Native-soul -> Sage-2.0 -> Sanbao",
+      "verification": "企业/多个人主体切换与云端令牌吊销即时断流实测通过。"
+    },
+    {
+      "id": "XREPO-11",
+      "severity": "C1",
+      "seam": "deeplink_accessplan",
+      "symptom": "Sanbao 遗留 sage://workflows/<slug> 拼接；OFFICIAL_REVIEW_PUBLISH_REQUIRED 在 Store 返回 403 与契约 409 冲突。",
+      "evidence": [
+        "[Sage-Native-soul@2442814d | docs/contracts/sage-desktop-bearer-v1.schema.json:L638-L638]",
+        "[Sage-2.0@cc834664 | backend/store_v2_access.py:L748-L753]",
+        "[Sage-2.0@cc834664 | backend/store_v2_wave2_admission_tests.py:L534-L534]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/product/app/desktop/extensions/workflow-detail-drawer.tsx:L84-L84]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "新增 sage-deeplink-uri-v1 锁定 sage://store/access-plan?code=，重申 OFFICIAL_REVIEW_PUBLISH_REQUIRED 唯一权威码为 409。",
+        "sage_2_0": "将 store_v2_access.py:751 与 admission 测试的 403 统一改为 409。",
+        "sanbao": "删除 sage://workflows/<slug> 回退拼接并补齐冷启动深链 FIFO 消费。"
+      },
+      "execution_order": "Sage-Native-soul -> (Sage-2.0 || Sanbao)",
+      "verification": "深链唤起格式唯一且未准入包体统一返回 HTTP 409。"
+    },
+    {
+      "id": "XREPO-12",
+      "severity": "C1",
+      "seam": "deeplink_accessplan",
+      "symptom": "AP/AR 27 个错误码中 Sanbao 代码与 UI 各有 14 码未映射，且 Soul 错误码注册表零卖家文案字段。",
+      "evidence": [
+        "[Sage-Native-soul@2442814d | docs/contracts/registries/sage-error-codes-v1.json:L53-L60]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/cloud-commerce-client.ts:L44-L75]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "在 sage-error-codes-v1.json 为全量 131 码补齐 seller_copy_zh/seller_copy_en/user_guidance。",
+        "sage_2_0": "在序列化层与 web-store 统一消费注册表文案。",
+        "sanbao": "补齐缺失的 14/27 个 AP/AR 错误码映射并消费注册表安全文案。"
+      },
+      "execution_order": "Sage-Native-soul -> (Sage-2.0 || Sanbao)",
+      "verification": "27/27 AP/AR 错误码在桌面与 Web 均展示结构化中文卖家引导。"
+    },
+    {
+      "id": "XREPO-13",
+      "severity": "C2",
+      "seam": "deeplink_accessplan",
+      "symptom": "overallState 状态机与自动化桶映射非对称；D04-05 前 17 规则缺 severity 导致消费端策略不一。",
+      "evidence": [
+        "[Sage-Native-soul@2442814d | docs/contracts/sage-d04-05-seller-sanitization-v1.json:L9-L144]",
+        "[Sage-2.0@cc834664 | backend/store_v2_access.py:L70-L77]",
+        "[Sage-2.0@cc834664 | backend/store_v2_access.py:L916-L928]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/main/commerce/access-plan-coordinator.ts:L474-L482]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "固化 AccessReceipt.overall_state 五态转移表并补齐 D04-05 #1-17 显式 severity。",
+        "sage_2_0": "对齐前端 sanitization.ts 24 规则与 automation_slot 显式语义。",
+        "sanbao": "移除 overallState 死分支并按 severity 执行硬阻断 vs UI 告警分级。"
+      },
+      "execution_order": "Sage-Native-soul -> (Sage-2.0 || Sanbao)",
+      "verification": "三仓对 5 态回执与 24 规则分级的处理行为 100% 一致。"
+    },
+    {
+      "id": "XREPO-14",
+      "severity": "C2",
+      "seam": "contract_pin",
+      "symptom": "PG16 并发门禁、GATE-ADM-7D 准入接缝与 i18n.english-pack 解封门槛缺少跨仓协同。",
+      "evidence": [
+        "[Sage-2.0@cc834664 | backend/settings.py:L63-L77]",
+        "[Sanbao@d634ccfd | docs/evidence/dev-00/WP-D08-10.md:L39-L51]",
+        "[Sanbao@d634ccfd | apps/sage-shell/src/product/feature-gate.ts:L104-L112]"
+      ],
+      "per_repo_work": {
+        "sage_native_soul": "统一 GATE-ADM-7D 准入七维字段与 106 路径常量 vs 119 方法×路径条目统计口径。",
+        "sage_2_0": "将 PG16 并发验证接入发布门禁并修复 index-en.html 英文质量门槛。",
+        "sanbao": "在 DEV-00 签认后推进 GATE-ADM-7D 并协同确认英文包解封时机。"
+      },
+      "execution_order": "Sage-Native-soul -> (Sage-2.0 || Sanbao)",
+      "verification": "双栈发布门禁与双语解封条件形成统一书面标准。"
+    }
+  ]
+}
