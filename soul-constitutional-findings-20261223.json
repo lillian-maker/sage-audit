@@ -1,0 +1,994 @@
+{
+  "audit_date": "2026-12-23",
+  "epoch": "1.3",
+  "repos": {
+    "soul": {
+      "remote": "https://github.com/zjgulai/Sage-Native-soul",
+      "head": "0eb423ddf95b8e820e508d2dc389cebda023f094",
+      "contracts_pin_commit": "049ea001141b409ede03a11242c32ca57ab09bc6"
+    },
+    "store": {
+      "remote": "https://github.com/zjgulai/Sage-2.0",
+      "head": "1766fbd55a5a3b9cb98475e3ff9a7d2ac2e63827",
+      "pinned_soul_commit": "049ea001141b409ede03a11242c32ca57ab09bc6"
+    },
+    "sanbao": {
+      "remote": "https://github.com/zjgulai/Sanbao",
+      "head": "aa53fb8d4d00021e872fd952a5c31e2180ac4119",
+      "pinned_soul_commit": "049ea001141b409ede03a11242c32ca57ab09bc6"
+    }
+  },
+  "findings": [
+    {
+      "id": "AUDIT-001",
+      "severity": "P0",
+      "dimension": "D",
+      "target_repos": ["Sage-Native-soul", "Sage-2.0", "Sanbao"],
+      "summary": "OperatingScope 六维元组严重非同构（契约失锁）：Soul Schema 定义 market×channel×site×brand×category×sku_scope（8 渠道含 multi_channel、标量 market 正则含 EU/GLOBAL），而 Sage-2.0 前后端均实现 brand×market×channel×product×period×campaign（9 渠道含 instagram/reddit 无 multi_channel、market 数组或 * 仅 ISO-3166 alpha-2），且消费仓缺少针对该 Schema 的契约测试。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/contracts/schemas/sage-operating-scope-v1.schema.json",
+          "lines": "L1-L25",
+          "detail": "required 为 [market, channel, site, brand, category, sku_scope]，additionalProperties: false，8 渠道含 multi_channel，不含 instagram/reddit，market 正则含 EU/GLOBAL。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "backend/store_operating_scope.py",
+          "lines": "L16-L50",
+          "detail": "DIMENSION_NAMES 为 (brand, market, channel, product, period, campaign)，ALLOWED_CHANNELS 含 9 渠道（多出 instagram、reddit，缺少 multi_channel），market 仅接受 ISO-3166 alpha-2。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "web-store/src/lib/scope-validator.ts",
+          "lines": "L1-L47",
+          "detail": "前端 REQUIRED_KEYS 同样采用 (schema_version, brand, market, channel, product, period, campaign) 与 9 渠道集合，与 Soul Schema 非同构。"
+        }
+      ],
+      "fix_action_type": "new_decision_required",
+      "proposed_fix": "提请新裁决（候选 D-88）：确定 OperatingScope 唯一规范六维元组。方案 A 为保留双层语义并新增 versioned 映射契约（StoreScope ↔ OperatingScope）；方案 B 为统一迁移 Sage-2.0 Python+TS 校验器至 Soul 六维字段并补齐渠道枚举与 market 范围；同步在 backend/desktop_contract_tests.py 增加针对 sage-operating-scope-v1.schema.json 的消费端校验测试。",
+      "requires_new_decision": true
+    },
+    {
+      "id": "AUDIT-002",
+      "severity": "P0",
+      "dimension": "B",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "work-packages-138.v1.json 首批 18 包与 D-62 严重撞号冲突且汇总口径 116+16+6 与 D-86 #5（6 条产品线+1 条集成线=7）及 D-81（15 个基础平台包）矛盾：替换了 9 个 ID 并改写同号包语义（如 WP-D08-01、WP-D09-01），遗漏 WP-ST-DISCOVERY 等包。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/contracts/catalogs/work-packages-138.v1.json",
+          "lines": "L1-L27",
+          "detail": "summary 记录 business_workpackages:116、dev10_platform_packages:16、first_chain_concurrent_packages:6、total_tracked:138；first_wave_18_packages 将 WP-D08-01 定义为 AccessPlan/AccessReceipt，WP-D09-01 定义为四大核算器，并引入 WP-D02-01/D04-01..03/D05-01..02/D07-01/D08-02。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/governance/sage-plan-dual-product-development-stable.md",
+          "lines": "L55-L62",
+          "detail": "D-62 首批 18 包明确沿用原 ID：B1(WP-D01-01/02/03/06, WP-D08-01)、B2(WP-D03-01/02/05/06/07/11)、B3(WP-D06-01/02)、B4(WP-D04-04/05, WP-D08-10, WP-ST-DISCOVERY)、B5(WP-D10-01)。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-decisions-native-agenticos-stable.md",
+          "lines": "L2317-L2317",
+          "detail": "D-81 定义 DEV-10 为 15 个平台包（P-01..P-15），后经 D-87.3 拆出 P-01a/P-01b 形成 16 个子包，catalog 未显式标注基础/拆分口径。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-decisions-native-agenticos-stable.md",
+          "lines": "L2439-L2439",
+          "detail": "D-86 #5 规定首链并发为 6 条产品线（A-F）+ 1 条集成线（G）共 7 个主 WP。"
+        }
+      ],
+      "fix_action_type": "contract_pin_bump",
+      "proposed_fix": "在下一契约纪元（Epoch 1.4）重发 docs/contracts/catalogs/work-packages-138.v1.json 并刷新 contracts-pin.json SHA-256：严格对齐 D-62 首批 18 包原 ID 与语义，为新增工作包分配无碰撞编号，显式拆列 dev10 基础 15 包 / P-01a+P-01b 拆分 16 项与首链 6+1=7 项。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-003",
+      "severity": "P0",
+      "dimension": "F",
+      "target_repos": ["Sage-Native-soul", "Sage-2.0", "Sanbao"],
+      "summary": "跨仓 /releases/ 分发与公证口径严重冲突：Sage-2.0 已在下载页对外宣传 v0.2.11 已公证 DMG 并主动请求 /releases/latest-mac.json，而 Sanbao/README.md 仍声明公开下载入口与自动更新分发渠道尚未确认，Soul 治理台账与路线图亦将公证装订与 /releases/ HTTP 206 实测列为 S4-CEREMONY 待翻转。",
+      "evidence": [
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "src/desktop-release.json",
+          "lines": "L1-L10",
+          "detail": "单一事实源标注 version: 0.2.11、size_mb: 508、sha256: a930f3b46b5ca535ab53743560ed2a77b5d0012bea2d5e8bbf96f26199578cc0、developer_id: KUCMBTLGS8。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "pages/download.html",
+          "lines": "L21-L24",
+          "detail": "对外渲染 Sage 0.2.11 已通过 Apple 公证（Developer ID: KUCMBTLGS8），提供安装包下载入口。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "pages/download.html",
+          "lines": "L85-L89",
+          "detail": "页面脚本主动 fetch('/releases/latest-mac.json', {cache: 'no-store'}) 执行动态版本切换。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "README.md",
+          "lines": "L133-L133",
+          "detail": "明确写明“公开下载入口、自动更新分发渠道和商店上架尚未由本仓库确认”。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "README.md",
+          "lines": "L174-L194",
+          "detail": "第 177、189、193 行仍将产品分发渠道、公开下载入口、更新 feed 与云商务生产环境验收列为尚未确认/待完成目标。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-roadmap-release-train-and-compatibility-stable.md",
+          "lines": "L203-L204",
+          "detail": "GA 核验表条目 ⑥（KUCMBTLGS8 签名与公证装订）与 ⑦（/releases/ HTTP 206 与 64 位 SHA-256 实测）均标为留待 Wave S4 发版典礼翻转。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "在 Wave S4 发版典礼完成前明确三仓对外统一状态：若 0.2.11 已正式公证并对外提供 /releases/ 下载，则补齐 HTTP 206 实测回执与公证装订凭证，并同步更新 Sanbao/README.md（及 wave-s3-dynamic-version-and-readme-guard.spec.ts）与 Soul GA 核验表 ⑥/⑦；若尚未完成正式 GA 切流，则在 Sage-2.0 下载页标注预发布/Wave 2 基线范围边界。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-004",
+      "severity": "P1",
+      "dimension": "A",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "CI 定时任务炸弹：check-evidence-sync.mjs 使用子串正则匹配 oral-relayed，误将治理台账中的“0 oral-relayed”否定声明计为 2 处未闭环引用，2026-12-25 截止后每日 cron CI 将于 2026-12-26 起假阳硬失败。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/check-evidence-sync.mjs",
+          "lines": "L65-L78",
+          "detail": "通过裸正则 /oral-relayed/g 扫描台账文本而非结构化解析 signoff_mode 列。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-governance-ud-gap-signoff-ledger-stable.md",
+          "lines": "L270-L282",
+          "detail": "L270 与 L282 两处均包含 “0 oral-relayed” 字样，导致干跑输出 2 oral-relayed refs tracked。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": ".github/workflows/constitution-ci.yml",
+          "lines": "L8-L12",
+          "detail": "配置每日定时 cron 触发 check-evidence-sync.mjs --check-deadlines-only。"
+        }
+      ],
+      "fix_action_type": "ci_gate_addition",
+      "proposed_fix": "将 scripts/check-evidence-sync.mjs 改为结构化解析 YAML frontmatter 或 Markdown 表格中的 signoff_mode 字段（忽略“0 oral-relayed”等否定性说明文本），并添加针对否定表述不误报的回归自测用例。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-005",
+      "severity": "P1",
+      "dimension": "A",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "macOS 符号链接路径导致 3 个 CLI 校验脚本静默假绿退出 0：入口守卫比较 path.resolve(process.argv[1]) 与 fileURLToPath(import.meta.url) 未经 fs.realpathSync，在 /tmp/... 路径下不执行任何检查即返回 rc=0。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/check-draft-isolation.mjs",
+          "lines": "L118-L122",
+          "detail": "第 120 行入口判断未规范化真实路径，macOS /tmp -> /private/tmp 时静默跳过。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/check-release-train.mjs",
+          "lines": "L167-L171",
+          "detail": "第 169 行存在相同 realpath 缺失缺陷。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/check-trace-chain.mjs",
+          "lines": "L653-L658",
+          "detail": "第 655 行存在相同 realpath 缺失缺陷。"
+        }
+      ],
+      "fix_action_type": "ci_gate_addition",
+      "proposed_fix": "将 3 个脚本的 CLI 主入口守卫统一改为 fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))，并在 CI 中增加通过软链接路径调用脚本必须产生校验输出的断言。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-006",
+      "severity": "P1",
+      "dimension": "A",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "CI 门禁漏检、Pages 漏发 docs/knowledge/ 与 5 个脚本滞留旧仓名 ../Sage：constitution-ci.yml 未运行 check-trace-chain.mjs 与 build_pages_site.py；build_pages_site.py 的 DOCS_SUBDIRS 漏掉 knowledge 导致二次规划 v2 稳定稿从未上线 Pages；5 个辅助脚本仍默认指向不存在的 ../Sage。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": ".github/workflows/constitution-ci.yml",
+          "lines": "L35-L75",
+          "detail": "未调用 scripts/check-trace-chain.mjs --manifest-only / --self-test，亦未在 schedule/PR 中构建验证 _site。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/build_pages_site.py",
+          "lines": "L32-L42",
+          "detail": "DOCS_SUBDIRS 未包含 knowledge，docs/knowledge/sage-ecosystem-secondary-plan-v2-stable.md 被 Pages 构建静默遗漏。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/check-trace-chain.mjs",
+          "lines": "L1-L15",
+          "detail": "默认兄弟仓路径仍为 ../Sage 而非规范桌面仓 ../Sanbao（同样存在于 check-evidence-sync.mjs:L114、check-release-train.mjs:L145、dev-check.sh:L15、dev-up.sh:L10）。"
+        }
+      ],
+      "fix_action_type": "ci_gate_addition",
+      "proposed_fix": "在 constitution-ci.yml 接入 check-trace-chain.mjs --manifest-only 与 --self-test；在 scripts/build_pages_site.py DOCS_SUBDIRS 补入 \"knowledge\"（或显式标注排除理由）；将 5 个脚本默认兄弟仓名更新为 Sanbao（保留 CLI 参数覆写能力）。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-007",
+      "severity": "P1",
+      "dimension": "A",
+      "target_repos": ["Sage-2.0", "Sanbao"],
+      "summary": "权威远端存在 2 条活跃未合并特性分支（Sage-2.0 origin/fix/credits-min-30 与 Sanbao origin/feat/store-workflows），且本地 lillian-maker fork 工作区存在未提交脏改动，存在功能分叉与漏审风险。",
+      "evidence": [
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "backend/commerce/billing.py",
+          "lines": "L1-L40",
+          "detail": "权威远端 origin/fix/credits-min-30 (da872d7d, 1 commit / 8 files, +95/-16) 涉及网页手动加购 Credits 单次不低于 30 元，尚未合入 main (1766fbd)。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "apps/sage-shell/src/product/shipped-version.ts",
+          "lines": "L1-L20",
+          "detail": "权威远端 origin/feat/store-workflows (e9f9e686, 3 commits / 47 files, +4665/-49) 包含 D5.1-D5.6 Store 客户端/工作流/Credits 页面改动，尚未合入 main (aa53fb8d)。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "对照 purchase-2026-12 与 main 最新契约锁对 da872d7d 和 e9f9e686 做分支分流审查（合并、变基重提或正式归档关闭）；并在审计范围外由各仓负责人处理本地 /Users/ll/Documents/Sage/{Sage-2.0,Sanbao} 脏工作区（177 行 / 5 行）。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-008",
+      "severity": "P1",
+      "dimension": "B",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "D-01～D-86（86 项）与 D-87（87 项）双口径脑裂且被 GATE_3 硬编码锁死：15 份非草稿文件存在 63 处（含 2 份脚本共 17 文件 75 处）D-01～D-86 / 86 项旧表述，soul_gate_checks.py 硬编码 (\"decisions\", 86) 并断言字面量“D-01～D-86”/“86 项”，反向阻止统一。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/soul_gate_checks.py",
+          "lines": "L246-L282",
+          "detail": "硬编码 decisions=86 并强制断言文本匹配 D-01～D-86 / 86 项，未体现独立增补文件 D-87。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/index.html",
+          "lines": "L197-L205",
+          "detail": "同页并存 D-87 提及与“86 项正式决策（D-01～D-86）”指标卡片（L363-L367 亦然）。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/decisions/D-87-constitution-unification.md",
+          "lines": "L13-L20",
+          "detail": "D-87 为独立生效宪法文件，与决策总册 D-01～D-86 共同构成 87 项决策。"
+        }
+      ],
+      "fix_action_type": "derived_resync",
+      "proposed_fix": "改造 scripts/soul_gate_checks.py 与 scripts/sync_prd_blueprint_html.py，直接读取 docs/constitution-manifest.json 的 decisions_master_count(86) 与 decisions_max_id(87)，统一表述为“87 项决策（总册 D-01～D-86 ＋ 独立增量 D-87）”，再批量同步 15 份非草稿文档及离线 HTML。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-009",
+      "severity": "P1",
+      "dimension": "B",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "两份核心治理文档 Markdown 表格结构损坏：治理台账 §7.3 整节被插入 §7.2 表头与分隔行之间导致双表断裂；路线图 GA 核验表行 ③ 缺闭合竖线、行 ⑤ 多出多余竖线（5 列表拆成 6 列）。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-governance-ud-gap-signoff-ledger-stable.md",
+          "lines": "L272-L296",
+          "detail": "§7.2 表头位于 L274，但 ### 7.3 标题与整表占据 L275-L290，§7.2 的分隔行与 3 条数据行滞留于 L292-L295。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-roadmap-release-train-and-compatibility-stable.md",
+          "lines": "L200-L202",
+          "detail": "L200（条目 ③）行尾缺少闭合 |；L202（条目 ⑤）在表尾前多出多余 |，导致 5 列表格解析为 6 列。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "将治理台账 L292-L295 移回 L274 正下方（### 7.3 之前）；修复路线图 L200 缺失闭合 | 与 L202 多余 |；同时在 GATE_7 增加全仓 Markdown 表格列数一致性静态检查。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-010",
+      "severity": "P1",
+      "dimension": "B",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "契约计数、错误码与 Epoch 版本大面积滞后且 GATE_3 失明：docs/index.html 错写 130 错误码（实 131）与 26 锁（实 36）；docs/contracts/README.md 仍写 12 reads/13 actions/87 码（实 13/14/96）、18 条 D04-05（实 24）、14→18 份、Epoch v1.2（实 1.3）；roadmap 与 drafts/scripts 仍残留 35 处“18 份/18锁/14→18”。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/index.html",
+          "lines": "L230-L292",
+          "detail": "L230 与 L288 错写“130 全域错误码”（实际 131），L292 错写“contracts-pin.json（26 锁）”（实际 36）。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/contracts/README.md",
+          "lines": "L26-L86",
+          "detail": "L26 写 12 reads/13 actions/87 拒绝码（实际 Schema 为 13/14/96）；L37 写 18 条禁词（实 24）；L41/L44-L45 写 Epoch v1.2（实 1.3）；L72 迁移标题写 14 → 18 份。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/soul_gate_checks.py",
+          "lines": "L292-L298",
+          "detail": "陈旧计数正则仅拦截 65/103/104，完全漏放 18 份/18锁/26 锁/130 码/87 拒绝码/0.2.7/Epoch v1.1-v1.2。"
+        }
+      ],
+      "fix_action_type": "derived_resync",
+      "proposed_fix": "从 contracts-pin.json 与各 JSON Schema 自动派生统计值，全量更新 docs/index.html、docs/contracts/README.md、sage-roadmap-release-train-and-compatibility-stable.md、sage-plan-dual-product-development-stable.md 与 drafts/scripts/；并扩写 GATE_3 陈旧计数正则覆盖上述全部指标。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-011",
+      "severity": "P1",
+      "dimension": "B",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "D-87.4 路径勘误与 D-87 签认状态未闭环回填：D-78 正文、D-86 #15、README.md 与蓝图 HTML 仍指向从未入库的 web-store/src/lib/operating-scope.ts（实际为 scope-validator.ts）；D-87 正文第 40 行仍保留“不代表 D-67 4 包已完成独立书面签认”的旧免责语。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/decisions/D-87-constitution-unification.md",
+          "lines": "L28-L40",
+          "detail": "L28（D-87.4）已勘正为 scope-validator.ts；L40 仍保留 2026-12-21 “不代表 D-67 4 包已完成独立书面签认”注记，滞后于 2026-12-22 签认进度。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-decisions-native-agenticos-stable.md",
+          "lines": "L2259-L2259",
+          "detail": "D-78 决定正文仍直接引用 web-store/src/lib/operating-scope.ts，未加原位勘误标注。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-decisions-native-agenticos-stable.md",
+          "lines": "L2449-L2449",
+          "detail": "D-86 #15 仍引用旧路径 operating-scope.ts。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "README.md",
+          "lines": "L74-L76",
+          "detail": "L75 仍保留旧路径引用口径（需与 D-87.4 对齐）。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "在 D-78、D-86 #15 与 README.md:L75 原位补充“已由 D-87.4 勘误为 web-store/src/lib/scope-validator.ts”标注；在 D-87:L40 补充 2026-12-22 签认进展与 WP-D01-06.md YAML 缺口边界说明，并重跑 sync_prd_blueprint_html.py 同步蓝图 HTML。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-012",
+      "severity": "P1",
+      "dimension": "B",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "docs/ → drafts/ 隔离门禁存在 20 条漏口：check-draft-isolation.mjs 豁免了 sage-repo-contribution-pointer-stable.md 的 3 条相对路径链接，且其正则完全漏检 17 条指向 github.com/zjgulai/Sage-Native-soul/blob/main/drafts/... 的绝对 URL。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/integration/sage-repo-contribution-pointer-stable.md",
+          "lines": "L46-L160",
+          "detail": "L46、L62、L160 共 3 条相对 ../../drafts/ 链接被豁免（仅 Pages 构建期重写为 blob URL）。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/check-draft-isolation.mjs",
+          "lines": "L1-L60",
+          "detail": "正则仅拦截相对 drafts/ 路径，未拦截 17 条绝对 GitHub URL（分布于 sage-decisions:558/560/562/564/1904、governance-ledger:53、access-matrix:18(×2)/264/273/284/289、test-targets:188/189、sage-plan:17(×3)）。"
+        }
+      ],
+      "fix_action_type": "ci_gate_addition",
+      "proposed_fix": "扩展 check-draft-isolation.mjs 正则覆盖 https://github.com/zjgulai/Sage-Native-soul/blob/.*/drafts/ 绝对链接；逐条将 20 条链接晋升至正式 docs/ 目标或改为无超链归档文本引用。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-013",
+      "severity": "P1",
+      "dimension": "C",
+      "target_repos": ["Sage-2.0"],
+      "summary": "Sage-2.0 前端辅助脱敏库 web-store/src/lib/sanitization.ts 仅实现 6 条粗规则，未对齐 D04-05 v1.2 全量 24 条规则：后端序列化与 CI Gate 4 已 1:1 覆盖 24 条，但 Gate 4 未校验 web-store/src/ 运行时辅助函数一致性。",
+      "evidence": [
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "web-store/src/lib/sanitization.ts",
+          "lines": "L41-L81",
+          "detail": "仅含 REAL_AMAZON_ASIN、API_SECRET_OR_TOKEN、EMAIL_ADDRESS、PHONE_NUMBER、TAX_IDENTIFIER、LOCAL_FILE_PATH 共 6 条粗规则。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "backend/store_v2_serializers.py",
+          "lines": "L38-L72",
+          "detail": "后端已完整实现 24 条 D04-05 v1.2 规则（由 desktop_contract_tests.py:L714-L760 对账）。"
+        }
+      ],
+      "fix_action_type": "derived_resync",
+      "proposed_fix": "将 web-store/src/lib/sanitization.ts 同步升级至与 Soul sage-d04-05-seller-sanitization-v1.json 1:1 对齐的 24 条规则（若定位仅为客户端 PII 预检，须加显式架构边界注释与单元测试阻断误用），并在 Gate 4 增加前端规则集与 Soul JSON 对账测试。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-014",
+      "severity": "P1",
+      "dimension": "C",
+      "target_repos": ["Sanbao"],
+      "summary": "Sanbao 27 界面契约 JSON 存在 3 项内部不一致漂移：authority[1] 仍指旧 Stitch 项目 9802098687329149060、sidebar.stitchHitsNote 仍写分母 133（实际 158 HTML / 148 App 屏）、designMdRepoSha256（f8ed3554...）与 designMdOnlineSha256（a6462243...）不匹配。",
+      "evidence": [
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "docs/specs/2026-12-12-stitch-27-surface-contract.json",
+          "lines": "L15-L33",
+          "detail": "authority[1] 引用旧项目 projects/9802098687329149060，而 stitch.online.projectId 为 11167952065278097692（SageOS_APP_V2.0）；两份 designMd SHA-256 与字节数（60243 B vs 57843 B）不一致。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "docs/specs/2026-12-12-stitch-27-surface-contract.json",
+          "lines": "L95-L105",
+          "detail": "L100 sidebar.stitchHitsNote 仍记录旧分母 133，与基线目录 158 个原型 HTML 不符。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "scripts/gates/stitch-baseline-integrity.mjs",
+          "lines": "L42-L55",
+          "detail": "完整性守卫锁定 online projectId 11167952065278097692、designMdSha256 a6462243...、screenCount: 158、appScreenCount: 148。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "同步更新 2026-12-12-stitch-27-surface-contract.json 的 authority[1]、sidebar.stitchHitsNote（改为 158 / 148），并核对对齐本地 DESIGN.md 与线上 designMdSha256（a6462243...）；注明 baseline/2.7 158 HTML ＋ screens/ 2 历史文件 = 160 总计。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-015",
+      "severity": "P1",
+      "dimension": "C",
+      "target_repos": ["Sage-Native-soul", "Sanbao"],
+      "summary": "知识库双正交分层轴在跨仓表述中混用：Sanbao 实现互斥单选的 6 层组织归属隔离轴（我的→组织→业务域→业务场景→公司→Sage 知识包），Soul D-54 定义 4 层受控资产成熟度轴（口径字典/正式知识/候选池/记忆），虽 D-87.5 已追认为 6×4 正交模型，但缺少跨仓对照矩阵与统一术语护栏。",
+      "evidence": [
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "apps/sage-shell/src/product/app/desktop/knowledge/knowledge-ownership-view.tsx",
+          "lines": "L1-L40",
+          "detail": "实现互斥单选 6 层本地归属隔离视图（无向上权限冒泡）。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-decisions-native-agenticos-stable.md",
+          "lines": "L1774-L1782",
+          "detail": "D-54 规定四层受控资产库（口径字典/正式知识/候选池/受作用域记忆）。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/decisions/D-87-constitution-unification.md",
+          "lines": "L29-L29",
+          "detail": "D-87.5 追认双轴正交组合（横向可见隔离轴 6 × 纵向治理成熟度轴 4）。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "在 Soul CONTEXT.md 与 Sanbao README / 知识中心文档中补齐 6×4 正交映射矩阵表，明确禁止以“6 层替换 4 层”或反向混称。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-016",
+      "severity": "P1",
+      "dimension": "D",
+      "target_repos": ["Sage-2.0", "Sage-Native-soul"],
+      "summary": "D-70 / D-86 #6 要求的 Tenant / TenantMembership / OrgUnit 最小模型在 Sage-2.0 backend/ 缺失：resolve_account_context 直接将 tenant_id 别名映射到 BillingAccount 主键 str(account.pk)。",
+      "evidence": [
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "backend/desktop_billing.py",
+          "lines": "L25-L61",
+          "detail": "resolve_account_context fail-closed 拦截缺头/越权请求，但第 58 行直接返回 'tenant_id': str(account.pk)，仓内无 Tenant/TenantMembership/OrgUnit 表。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-decisions-native-agenticos-stable.md",
+          "lines": "L2440-L2440",
+          "detail": "D-86 #6 规定新增 Tenant、TenantMembership、OrgUnit 最小模型。"
+        }
+      ],
+      "fix_action_type": "new_decision_required",
+      "proposed_fix": "提请新裁决（候选 D-88）：明确在 Wave 1/2 执行 expand-only 迁移（新增 Tenant/TenantMembership/OrgUnit 与可空 BillingAccount.tenant_id），抑或正式批复将独立 Tenant 模型推迟至 R-Wave-4 控制面并允许当前阶段沿用 BillingAccount 别名投影。",
+      "requires_new_decision": true
+    },
+    {
+      "id": "AUDIT-017",
+      "severity": "P1",
+      "dimension": "D",
+      "target_repos": ["Sanbao"],
+      "summary": "双七维门禁存在半边缺口：运行就绪门禁 GATE-RUN-7D 已在 Sanbao 实装，但供给准入静态治理账本 GATE-ADM-7D（CapabilityFactRecord）在 apps/sage-shell/src 命中 0 处，WP-D08-10 仍为 proposed。",
+      "evidence": [
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "apps/sage-shell/src/security/capability-registry.ts",
+          "lines": "L708-L825",
+          "detail": "已实装 GATE-RUN-7D 七维运行态向量求值，并拒绝单布尔混同输入（capability-facts-conflation-forbidden）。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "apps/sage-shell/src/domain/access-plan-contracts.ts",
+          "lines": "L259-L268",
+          "detail": "定义 ACCESS_PLAN_SEVEN_DIMENSIONS（GATE-RUN-7D 运行态七维）。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "docs/evidence/dev-00/WP-D08-10.md",
+          "lines": "L1-L26",
+          "detail": "明确确认 rg \"CapabilityFactRecord|GATE-ADM-7D\" apps/sage-shell/src 为 0 命中，GATE-ADM-7D 静态准入器待落盘。"
+        }
+      ],
+      "fix_action_type": "ci_gate_addition",
+      "proposed_fix": "按 WP-D08-10 独立签认前移条件，实现 CapabilityFactRecord 静态供给准入七维台账与官方源 pin 校验器，补齐负向测试后更新 WP-D08-10.md 状态。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-018",
+      "severity": "P1",
+      "dimension": "D",
+      "target_repos": ["Sage-Native-soul", "Sanbao"],
+      "summary": "ADR-0687..0706 回填严重滞后且契约快照自相矛盾：20 份最新 ADR 中 18 份（0688..0699, 0701..0706）在 Soul 零引用，ADR-0700 仅 1 处草稿引用，ADR-0687 内文仍滞留 18 项契约/ce84a87d/18 条禁词；同时 Soul capability-trace-manifest.v1.json 仍记录桌面仅 18 规则、未覆盖 24 规则，与台账 §7.3 所称 24/24 实证矛盾。",
+      "evidence": [
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "docs/adr/ADR-0687.md",
+          "lines": "L58-L70",
+          "detail": "D5 仍引用旧口径“18 项 contracts-pin.json”、“ce84a87d”、“18 条卖家视角禁词规则”，落后于 live 36 项 @ 049ea001 与 24 条规则。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/contracts/bindings/capability-trace-manifest.v1.json",
+          "lines": "L7-L46",
+          "detail": "仍冻结 desktop_static_gate.rule_count=18、missing_rule_ids=[6]、desktop_runtime_full_24_coverage=false。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-governance-ud-gap-signoff-ledger-stable.md",
+          "lines": "L283-L283",
+          "detail": "台账 §7.3 宣称 Sanbao @ 6193a99 已达成 24/24 D04-05 v1.2。"
+        }
+      ],
+      "fix_action_type": "derived_resync",
+      "proposed_fix": "履行 D-87.8 72h Backfeed 制度，将 ADR-0688..0706（尤以 Wave F7/F8 ADR-0704、Wave S2 ADR-0705、Wave S3 ADR-0706 为先）回填 Soul 稳定台账；为 ADR-0687 D5 增补替代注记；并在 Epoch 1.4 刷新 capability-trace-manifest.v1.json 的 desktop 24/24 实证快照。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-019",
+      "severity": "P1",
+      "dimension": "F",
+      "target_repos": ["Sage-Native-soul", "Sage-2.0"],
+      "summary": "商业开关命名/默认值分裂且 purchase-2026-12 夹具存在 Schema 差异：D-87.3、Soul 冻结注册表与 Sage-2.0 settings.py 使用三套开关名与相反默认值（true vs 全 False 需 secrets 覆写）；Store 夹具漏掉 enterprise（custom_offline）行、credits_quantity 用字符串而非整数、点数包 billing_cycle 为空串而非 one_time。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/decisions/D-87-constitution-unification.md",
+          "lines": "L27-L27",
+          "detail": "使用 BILLING_SALES_ENABLED / BILLING_CREDITS_PURCHASE_ENABLED 命名。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/contracts/registries/sage-commercial-catalog-purchase-2026-12.v1.json",
+          "lines": "L25-L58",
+          "detail": "decoupled_switches 使用 SAAS_SUBSCRIPTION_BILLING_ENABLED: true，plans 含 enterprise（pricing_mode: custom_offline），sales_runtime_template.sales_enabled: true。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "backend/settings.py",
+          "lines": "L175-L221",
+          "detail": "默认将全部 8 个 BILLING_*_ENABLED 锁为 False，需依赖 /run/secrets/billing_sales.json 运行时覆写。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "backend/commerce/fixtures/billing_products_2026_12.json",
+          "lines": "L1-L45",
+          "detail": "credits_quantity 编码为字符串 \"2000\"（Soul 为整数 2000），缺少 enterprise custom_offline 占位行，点数包 billing_cycle 设为空字符串。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "在 D-87.3 与 sage-commercial-catalog-purchase-2026-12.v1.json 中补充规范开关映射表，显式区分“代码安全默认 False”与“生产 secrets 模板启用 true”；统一 credits_quantity 类型（int/string 择一）、点数包 billing_cycle=\"one_time\" 及 enterprise 占位策略，并增加跨仓夹具消费对账测试。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-020",
+      "severity": "P1",
+      "dimension": "F",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "Soul 蓝图 HTML 及生成脚本仍硬编码历史版本 0.2.7 与旧下游 commit（d8b04e2 / 5e46681c / abc5ce6），与 Sage-2.0@1766fbd（0.2.11）及 Sanbao@aa53fb8d 严重脱节。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/sync_prd_blueprint_html.py",
+          "lines": "L101-L106",
+          "detail": "硬编码旧基线提交 Sanbao@d8b04e2、Sage-2.0@5e46681c 与官网版本 0.2.7（同样见 L226-L230、L253）。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/product/sage-prd-native-operating-system-blueprint-stable.html",
+          "lines": "L1339-L1434",
+          "detail": "正文卡片与内嵌 JSON prd-data 仍展示 d8b04e2 / 5e46681c / abc5ce6 / 133 画板及官网下载页 0.2.7。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-roadmap-release-train-and-compatibility-stable.md",
+          "lines": "L172-L173",
+          "detail": "路线图正文及 GA 条目 ⑥ 仍保留官网公开下载 0.2.7 历史表述。"
+        }
+      ],
+      "fix_action_type": "derived_resync",
+      "proposed_fix": "将下游基准 commit 与当前发布版本号收敛至单一清单（或 manifest 字段），重构 sync_prd_blueprint_html.py 消除硬编码并重新生成蓝图 HTML；将 d8b04e2/5e46681c/abc5ce6/0.2.7 显式标注为 2026-12-18 历史采样。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-021",
+      "severity": "P1",
+      "dimension": "F",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "跨仓 RACI 名册未完成实名与三权账号落位：person:store-backend-lead 仍为“待实名登记”，且 /internal/store-official/ 全部 3 个 is_staff 席位均为 pending_wave2_provisioning。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/governance/raci-roster.yaml",
+          "lines": "L28-L33",
+          "detail": "sage_store 接口主责 dri_id 为 person:store-backend-lead，display_name 明示“待实名登记”。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/governance/raci-roster.yaml",
+          "lines": "L58-L70",
+          "detail": "submitted_by、verified_by、decided_by 三个生产 is_staff 槽位状态均为 pending_wave2_provisioning。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "在开启 Store 供给激活前登记 store-backend-lead 实名自然人 DRI（确保与独立验收人李梁互异，满足 D-87.4），并在 staging/prod 开通 3 个互异实名 is_staff 账号后回填状态。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-022",
+      "severity": "P2",
+      "dimension": "D",
+      "target_repos": ["Sage-2.0", "Sage-Native-soul"],
+      "summary": "D-69 静默建档接受 phone_verified=True，超出 D-86 #7“仅对已验证 email 自动建档”的授权边界。",
+      "evidence": [
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "backend/desktop_auth.py",
+          "lines": "L314-L360",
+          "detail": "L314-315 与 L359-360 显式在 email_verified=True 之外额外接受 phone_verified=True 执行静默建档。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-decisions-native-agenticos-stable.md",
+          "lines": "L2441-L2441",
+          "detail": "D-86 #7 仅授权 email_verified 自动建档，无则回退 browser-first。"
+        }
+      ],
+      "fix_action_type": "new_decision_required",
+      "proposed_fix": "提请新裁决确认：要么收紧 backend/desktop_auth.py 仅允许 email_verified=True，要么正式修订 D-86 #7 与 desktop-identity-provisioning-v1.md 纳入 phone_verified=True 及对应审计字段。",
+      "requires_new_decision": true
+    },
+    {
+      "id": "AUDIT-023",
+      "severity": "P2",
+      "dimension": "D",
+      "target_repos": ["Sage-Native-soul", "Sage-2.0"],
+      "summary": "D-86 #8 过渡截止日期笔误（2026-03-31 已过期）与兼容矩阵及 Store 实现（2027-03-21）不一致；DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT 仍处于过渡回退窗口。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-decisions-native-agenticos-stable.md",
+          "lines": "L2442-L2442",
+          "detail": "D-86 #8 误写“过渡至 2026-03-31 或 Sage 0.2.0 强制更新”。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/contracts/registries/sage-compatibility-matrix-v1.json",
+          "lines": "L1-L54",
+          "detail": "TR-D71-GOV-WRITE-SCOPE 的 sunset_date 为 2027-03-21（90 天过渡时钟）。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "backend/desktop_governance/api.py",
+          "lines": "L91-L125",
+          "detail": "除非显式启用 DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT=True，治理写端点在 2027-03-21 前仍兼容接受 desktop.commerce.read。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "原位勘误 D-86 #8 截止日为 2027-03-21（与 TR-D71-GOV-WRITE-SCOPE 对齐），并在发布日历中追踪 2027-03-21 前切至 DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT=True。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-024",
+      "severity": "P2",
+      "dimension": "D",
+      "target_repos": ["Sage-2.0"],
+      "summary": "Sage-2.0 内部 Python 与 TS OperatingScope 校验器存在规则漂移，且 Store 00-MASTER-PLAN.md 仍引用旧路径 operating-scope.ts。",
+      "evidence": [
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "web-store/src/lib/scope-validator.ts",
+          "lines": "L43-L101",
+          "detail": "TS 端缺少 Python 端的 ISO_3166_ALPHA2_MARKETS 枚举、MAX_DATE_SPAN_DAYS=732、_SENSITIVE_TOKEN_RE 及真实日历日期校验。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "docs/store-refactor/00-MASTER-PLAN.md",
+          "lines": "L25-L25",
+          "detail": "仍引用已不存在的文件路径 web-store/src/lib/operating-scope.ts。"
+        }
+      ],
+      "fix_action_type": "derived_resync",
+      "proposed_fix": "配合 AUDIT-001 决策补齐 TS/Python 校验规则对等性及双端共享测试向量，并将 docs/store-refactor/00-MASTER-PLAN.md:L25 更新为 web-store/src/lib/scope-validator.ts。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-025",
+      "severity": "P2",
+      "dimension": "D",
+      "target_repos": ["Sanbao", "Sage-Native-soul"],
+      "summary": "RG-01..07 / RT-01..05 重放深度与 D04-05 脱敏旁路细节待加强：wave-f8 使用测试局部 SQLite 表而非生产 ledger-v1.sqlite3，RT-02..05 缺独立 SQLite 运行时重放；Sanbao 脱敏管道豁免完整 https?:// URL 与部分结构键，且 Soul 契约前 17 条规则未显式写明 severity。",
+      "evidence": [
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "apps/sage-shell/test/wave-f8-cleanmac-spawn-and-soul-rg07-replay.spec.ts",
+          "lines": "L653-L722",
+          "detail": "使用真实 node:sqlite 跑通 7 正 + 7 反 RG-01..07 与 digest 链校验，但建表于测试专用 rg_gate_streams/rg_gate_events。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "apps/sage-shell/test/matter-event-replay-contract.spec.ts",
+          "lines": "L200-L306",
+          "detail": "覆盖 RT-01..05 ID 与 RT-01/RG-02 运行检查，但 RT-02..05 缺独立 SQLite 运行时重放用例。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "apps/sage-shell/src/domain/seller-sanitization-pipeline.ts",
+          "lines": "L72-L240",
+          "detail": "完整实现 24+3=27 规则，但 INLINE_URL_RE 豁免完整 URL，isStructuralSellerPayloadKey 豁免 Id/Ref/_id/_ref 键及 33 个白名单键。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/contracts/sage-d04-05-seller-sanitization-v1.json",
+          "lines": "L1-L40",
+          "detail": "全 24 条规则中前 17 条省略 severity 字段（仅后 7 条含 6 hard_block + 1 ui_warning）。"
+        }
+      ],
+      "fix_action_type": "ci_gate_addition",
+      "proposed_fix": "在生产 ledger-v1.sqlite3 Schema 上验证 RG-01..07 并补齐 RT-02..05 运行时测试；增加 URL 内嵌内部 token 与文件导出/窗口标题脱敏负向用例；下次规则集补丁中为前 17 条规则显式补齐 \"severity\": \"hard_block\"。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-026",
+      "severity": "P2",
+      "dimension": "E",
+      "target_repos": ["Sage-Native-soul", "Sanbao"],
+      "summary": "专家/夹具与首链文档漂移：Sanbao W2-2a 笔记仍写“6 正 + 7 反”（实为 7 正 + 7 反）；pilot-seat-tasks.v1.json 为 20 条任务而非 D-86 #1 的 36 例 9 槽 fixture；seat-bindings.v1.json 保留 deprecated_internal_bridge_only 的 specialist-seat-* 字段；D-85（VOC→Shopify）保留待签闭环尾项。",
+      "evidence": [
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "docs/notes/implemented/architecture/2026-12-19-w2-deterministic-calculators-and-cold-start-skills.md",
+          "lines": "L18-L34",
+          "detail": "文字仍写 6 正 + 7 反黄金向量，而 deterministic-calculators-contract.spec.ts:L270-L308 实测 7 正 + 7 反（含 calc-margin-jpy-zero-exponent）。"
+        },
+        {
+          "repo": "Sanbao",
+          "sha": "aa53fb8d",
+          "file": "docs/eval/pilot-seat-tasks.v1.json",
+          "lines": "L1-L40",
+          "detail": "文件含 20 条试点任务，非 D-86 #1 规定的 36 例（9 槽 × 4 例）评测集。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/contracts/bindings/seat-bindings.v1.json",
+          "lines": "L10-L56",
+          "detail": "仍保留 store_seat_ref: specialist-seat-06/23/30（已标 deprecated_internal_bridge_only，primary_join_key 为 seat_id）。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-decisions-native-agenticos-stable.md",
+          "lines": "L2410-L2429",
+          "detail": "D-85（VOC→Shopify 首链）仍记录模板定价、真实流量护栏签批与本机→控制面迁移等未闭环尾项。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "更新 Sanbao W2-2a 笔记为 7 正 + 7 反；明确区分 pilot-seat-tasks.v1.json（20 任务）与 D-86 #1 的 36 例 9 槽 fixture 存放位置；为 seat-bindings.v1.json 弃用字段设日落日期；持续追踪 D-85 尾项直至真实企业验收前签署。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-027",
+      "severity": "P2",
+      "dimension": "F",
+      "target_repos": ["Sage-2.0"],
+      "summary": "两份 Nginx 配置路由语义分叉，且内部审核台组件包含 API 失败时的客户端 DEMO_STAFF_ACTORS 离线回退。",
+      "evidence": [
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "drafts/restricted-deploy/prod-20261107/nginx-sagegogo.conf",
+          "lines": "L104-L173",
+          "detail": "生产边缘 store.sagegogo.com 仅放行 4 条 MCP/OAuth 路由并 301 其余路径回主站，与独立 store-nginx.conf 路由语义不同。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "drafts/restricted-deploy/store-nginx.conf",
+          "lines": "L1-L40",
+          "detail": "独立历史配置未显式声明弃用状态或与 nginx-sagegogo.conf 的权威关系。"
+        },
+        {
+          "repo": "Sage-2.0",
+          "sha": "1766fbd",
+          "file": "web-store/src-internal/components/OfficialReviewDesk.tsx",
+          "lines": "L25-L41",
+          "detail": "API 调用失败时内置 DEMO_STAFF_ACTORS 离线演示回退列表。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "在 store-nginx.conf 头部标明弃用/仅本地联调定位并收敛至 nginx-sagegogo.conf 权威配置；将 DEMO_STAFF_ACTORS 严格限制在显式开发模式 flag 下，避免生产误展示。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-028",
+      "severity": "P2",
+      "dimension": "F",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "GA 核验表对 WP-D01-06.md YAML 缺口表述自相矛盾：路线图条目 ② 标为 VERIFIED-PRE-GA，但同行及台账 L270 又指出 YAML 头缺 signoff_mode: verified-written。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-roadmap-release-train-and-compatibility-stable.md",
+          "lines": "L199-L207",
+          "detail": "L199 同时写明“不可宣称四包 YAML 0 oral-relayed”与“VERIFIED-PRE-GA（含边界）”；L207 总结为 5/8 VERIFIED-PRE-GA + 3/8 S4-CEREMONY。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/architecture/sage-governance-ud-gap-signoff-ledger-stable.md",
+          "lines": "L270-L270",
+          "detail": "记录下游 WP-D01-06.md 第 1-11 行 YAML 头尚缺 signoff_mode: verified-written。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "将路线图条目 ② 状态细化为 VERIFIED-PRE-GA（YAML 头待下游补齐），或待 Sanbao 补齐 YAML 头后复核转为全绿。",
+      "requires_new_decision": false
+    },
+    {
+      "id": "AUDIT-029",
+      "severity": "P2",
+      "dimension": "A",
+      "target_repos": ["Sage-Native-soul"],
+      "summary": "工具链与仓内卫生综合尾项：sync_prd_blueprint_html.py 在 Python 3.9.6 触发 UTF-8 SyntaxError；pages.yml/constitution-ci.yml/epoch12-checks.mjs 标签滞后；.kiro/plan/task_plan.md 误标 status: stable；sage-six-repo-capability-mapping-stable.md 标题仍写草案；GATE_7 未限长新脚本与存量 drafts/scripts/ 大脚本；README 目录树缺 4 目录；存在重复远端分支、残留草稿副本及 5.5MB 审计静态附件。",
+      "evidence": [
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/sync_prd_blueprint_html.py",
+          "lines": "L1-L20",
+          "detail": "无 coding cookie，macOS /usr/bin/python3 3.9.6 在 L107（8KB 缓冲区边界）报 SyntaxError，致本地 GATE_2/Probe 5 失败（CI Python 3.12 正常）。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": ".github/workflows/pages.yml",
+          "lines": "L20-L46",
+          "detail": "仍标注“7-Gate”（实际 8 门+11 探针）；constitution-ci.yml:L43 仍标 Epoch v1.2；epoch12-checks.mjs 文件名滞后。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": ".kiro/plan/task_plan.md",
+          "lines": "L1-L11",
+          "detail": "2026-12-15 旧快照（103 术语/D-61）仍标 status: stable，易误导人工与代理。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "docs/specs/sage-six-repo-capability-mapping-stable.md",
+          "lines": "L1-L15",
+          "detail": "frontmatter 为 status: stable，但标题与首段仍写“草案，供用户确认/归档；不是正式决策”。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "scripts/soul_gate_checks.py",
+          "lines": "L37-L68",
+          "detail": "STAGE_2_TO_5_LINE_CAP_TARGETS 未覆盖新脚本（gate8_semantic.py/check-trace-chain.mjs/check-governance-ledger.py/check-release-train.mjs）及存量大脚本（868L/1263L/2021L），且 L247-248/262 硬编码计数。"
+        },
+        {
+          "repo": "Sage-Native-soul",
+          "sha": "0eb423d",
+          "file": "README.md",
+          "lines": "L108-L116",
+          "detail": "目录树漏列 decisions/、governance/、knowledge/、specs/ 四个正式子目录。"
+        }
+      ],
+      "fix_action_type": "in_place_errata",
+      "proposed_fix": "补齐 sync_prd_blueprint_html.py UTF-8 声明与 Python>=3.12 检查；更新工作流标签并将 .kiro/plan/*.md 标为 status: archived；去除 sage-six-repo-capability-mapping-stable.md 草案字样；补齐 README 目录树；扩展 GATE_7 行数目标并动态读取 manifest；清理重复分支（origin/develop 012ebc91、origin/docs/secondary-plan-v2-worktree ec567e0a）与 drafts/contracts/bindings/capability-binding.v2.json 残留副本；用环境变量保护 run-skill-pilot 家目录依赖并评估 drafts/analysis/tri-repo-master-audit-20261221/（5.5MB）归档策略。",
+      "requires_new_decision": false
+    }
+  ]
+}
